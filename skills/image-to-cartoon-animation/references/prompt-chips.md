@@ -11,21 +11,18 @@ This file defines the **clickable prompt chips** shown to the user before each g
 2. **Pre-check the defaults.** The panel must come with default chips already selected (see each section). The user can tap to change them or just accept and tap Generate.
 3. **Conflict rule:** chips in an `exclusive` group are mutually exclusive — tapping a new one replaces the old. All other groups are multi-select and stack.
 4. **Map to English when building the prompt.** For each selected chip, take its English fragment from the table and append it to the stage prompt. Never send bare Chinese labels to the image/video tool.
-5. **Free text still works.** If the user types a description instead of tapping, match their words to the chip library and use the same English fragments. Chips are a shortcut, not the only path.
+5. **Free text is first-class and has top priority.** If the user types a description instead of tapping, use it directly. Selected chips may supplement only non-conflicting details; the user's text overrides defaults and selected chips. Never force the user back into the card.
 6. **Always append the mandatory child-safety guardrail** from `references/child-safety.md` after the chip fragments.
-7. **Keep the chip panel friendly; never skip it.** Large tap targets, plain words, no jargon. If the rendering component is unavailable, fall back to a numbered chat list — never skip the choice. **The panel MUST appear in the reply text itself (in the first reply after receiving the image, together with the credit disclosure).** A reply with only "确认开始第 1 步吗？" and no chips is a rule violation.
+7. **Keep the chip panel friendly; never skip the preset choice when a card tool exists.** Large tap targets, plain words, no jargon. If no card tool exists, use the minimal two-choice fallback from SKILL.md — never a numbered wall of text. **The card MUST appear in the first reply after receiving the image, together with the Stage 1 credit disclosure only.** Do not mention animation or Stage 2 cost in that reply.
 
-### Fallback chat template (when no clickable component exists)
+### Minimal fallback (when no clickable component exists)
 
 ```
-先选风格 / 氛围 / 背景（点选或回复编号，带（默认）的不用改）：
-【风格 · 单选】1 童趣绘本（默认） 2 日系动漫 3 Q版卡通 4 美式卡通 5 皮克斯3D 6 黏土定格 7 水彩手绘 8 漫画风 9 像素风 10 油画风 11 中国水墨 12 低多边形
-【氛围 · 多选】<列出氛围组全部词，默认项标（默认）>
-【背景 · 多选】<列出背景组全部词，默认项标（默认）>
-回复「默认」或「生成」= 用预选项开始。
+想用什么风格？
+1 用默认风格直接生成（童趣绘本 + 明亮 + 蓝天白云）
+2 我要换风格
 ```
-
-The ANIMATION panel uses the same fallback format with its own groups (actions / scenes / FX / camera).
+Only after the user asks to change style, show the compact three-line grouped list from SKILL.md. The ANIMATION panel uses the same two-choice pattern with its own groups. At either stage, the user may ignore the fallback and type a custom description in chat.
 
 ## Stage 1 — IMAGE panel
 
@@ -88,12 +85,12 @@ Render before every ImageGen call (first generation, style change, regenerate, m
 ### Image panel prompt assembly
 
 ```
-Restyle image 1 into [STYLE fragment]. [MOOD fragments joined by ", "]. [BACKGROUND fragments joined by ", "]. Keep the subject, pose, composition and identity of image 1; preserve the original aspect ratio and full framing, do not crop. Remove the paper texture, photo background and hand-drawn marker strokes — a brand-new polished digital illustration, not a cleanup copy of the original. [COLORIZE CLAUSE if source is B&W/line art/doodle; COLOR-PRESERVE CLAUSE if source is already color] Add a tasteful background, soft lighting and beautifying details. Only the art style changes — the subject stays the same. [USER FREE TEXT] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
+Restyle image 1 into [STYLE fragment]. [MOOD fragments joined by ", "]. [BACKGROUND fragments joined by ", "]. Keep the subject, identity and key visual elements of image 1, but recompose the scene for the target [ASPECT RATIO] output without cutting off the subject or important content. Remove the paper texture, photo background and hand-drawn marker strokes — a brand-new polished digital illustration, not a cleanup copy of the original. [COLORIZE CLAUSE if source is B&W/line art/doodle; COLOR-PRESERVE CLAUSE if source is already color] Add a tasteful background, soft lighting and beautifying details. Only the art style changes — the subject stays the same. [USER FREE TEXT — top priority; override conflicting preset fragments] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
 ```
 
-**Any image works — black-and-white or full color.** For B&W / line art / doodle sources use the colorization clause from `references/cartoon-styles.md`; for already-color photos, illustrations, screenshots or colored drawings use the color-preserve + full re-render clause (keep the original color family, remove paper/photo texture, do not desaturate, do not crop) instead.
+**Any image works — black-and-white or full color.** For B&W / line art / doodle sources use the colorization clause from `references/cartoon-styles.md`; for already-color photos, illustrations, screenshots or colored drawings use the color-preserve + full re-render clause (keep the original color family, remove paper/photo texture, do not desaturate, recompose for the target ratio) instead.
 
-**No passthrough:** never deliver a result that is merely a cleaned/cropped copy of the source. If the generated image still looks like the original drawing, regenerate with stronger transformation wording.
+**No passthrough:** never deliver a result that is merely a cleaned copy of the source. If the generated image still looks like the original drawing, regenerate with stronger transformation wording. The default target ratio is 16:9; a ratio difference from the source is intentional and is not a failure.
 
 ## Stage 2 — ANIMATION panel
 
@@ -175,7 +172,7 @@ Render before every VideoGen call (first animation, different motion, regenerate
 ### Animation panel prompt assembly
 
 ```
-Animate image 1 with [ACTION fragments], [SCENE fragments], [FX fragments], [CAMERA fragments]. Make the motion lively, expressive and rich — multiple elements moving naturally, not a simple bob. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. [USER FREE TEXT] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
+Animate image 1 with [ACTION fragments], [SCENE fragments], [FX fragments], [CAMERA fragments]. Make the motion lively, expressive and rich — multiple elements moving naturally, not a simple bob. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. [USER FREE TEXT — top priority; override conflicting preset motion] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
 ```
 
 ## Chip counts
@@ -185,11 +182,4 @@ Animate image 1 with [ACTION fragments], [SCENE fragments], [FX fragments], [CAM
 
 ## Fallback rendering
 
-If interactive chip rendering is unavailable, output a plain numbered list per group in chat, e.g.:
-
-```
-风格（选一个）：1.童趣绘本 2.日系动漫 3.Q版卡通 ...
-氛围（可多选）：1.唯美 2.梦幻 3.可爱 ...
-```
-
-Ask the user to reply with numbers, map them through the tables above, and continue. Never skip the selection step just because the component is unavailable.
+If interactive chip rendering is unavailable, use the minimal two-choice fallback from SKILL.md. Never output a 1…50 numbered list. The user can always type a custom description in chat; that description takes priority over the fallback and preset chips.

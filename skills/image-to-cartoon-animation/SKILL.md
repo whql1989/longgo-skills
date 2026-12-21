@@ -5,7 +5,7 @@ display_name_en: MagicBrush
 description: "MagicBrush (by LongGo) — Turn any user-provided image — a child's drawing, a black-and-white sketch, a color illustration, a photo or a screenshot — into a colorful cartoon image first, then into a lively animation. This skill should be used when the user uploads/provides an image and asks to convert it to a cartoon/anime/illustration/chibi style, to colorize a black-and-white drawing, or to make an image move/animate/into a video. It orchestrates the ImageGen tool (image-to-image cartoonization: colorizes black-and-white sources, keeps the colors of color sources, and beautifies every image) and the VideoGen tool (first-frame animation). The pipeline is two-stage and gated: generate the cartoon image, show it to the user for confirmation, then animate only after the user approves and describes the motion. Anyone may use it — children and adults alike."
 description_zh: "神笔（龍行出品）——把用户提供的任意图片——小朋友自己画的画、黑白线稿、彩色插画、照片、截图都可以——先转成卡通图（黑白画自动上色，彩色图保留原色并美化），确认满意后再做成会动的动画。适用于『转卡通/动漫/插画/漫画/黏土/手绘风』『给黑白画上色』『把彩色照片/插画转成动漫并动起来』『让图片动起来/生成动画』等场景。技能编排 ImageGen（图生图卡通化+美化）与 VideoGen（首帧生成动画），采用两阶段确认流程：先出卡通图给用户确认，用户满意并给出动画描述后才生成视频。不严格区分用户，小朋友和成人都能用。"
 description_en: "MagicBrush by LongGo — Convert any user-provided image (a child's drawing, black-and-white sketch, color illustration, photo or screenshot) into a colorful cartoon image, confirm it with the user, then animate it into a short video via ImageGen and VideoGen. Two-stage gated pipeline: colorize black-and-white sources, preserve colors of color sources, and beautify every image. For kids and adults alike."
-version: 1.7.0
+version: 1.8.0
 author: wanghaoqinglong
 examples_zh: ["上传孩子的黑白画，转成彩色卡通图，我确认后再做成动画", "把这张彩色照片转成动漫风格，再做成会动的视频", "上传宠物照片，转成 Q 版卡通再做成带粒子特效的动画"]
 examples_en: ["Upload a child's black-and-white drawing, turn it into a colorful cartoon, then animate it after I confirm", "Turn this color photo into anime style, then make it move as a short video", "Upload a pet photo, restyle to chibi, then animate with floating particles"]
@@ -25,7 +25,7 @@ Both tools are **deferred tools**: load their schema with `ToolSearch`, then inv
 
 ### Clickable cards — never dump a numbered wall of text (MANDATORY)
 
-Children cannot type and must never be asked to. **Every choice point is a tappable card, not a typed list.** Three ready-made card templates ship with this skill (in `templates/`, HTML fragments, self-contained CSS + JS):
+Children who cannot type use tappable cards and must not be forced to type. Users who can type may describe their own style or motion directly in chat; custom text takes priority over presets. **Every preset choice point is a tappable card, not a typed list.** Three ready-made card templates ship with this skill (in `templates/`, HTML fragments, self-contained CSS + JS):
 
 | Choice point | Template | What it renders |
 |---|---|---|
@@ -76,18 +76,19 @@ Do NOT use for:
 
 ## Hard rules (never skip)
 
-1. **Disclose credit cost BEFORE generating, and get the user's go-ahead.** ImageGen ~5–10 credits/image; VideoGen ~50–100 credits/5 s, 1–3 min. State which stages will run and the cost, then wait for confirmation. Never generate on silence.
+1. **Disclose only the CURRENT stage's credit cost BEFORE generating, and get the user's go-ahead.** Stage 1 costs ~5–10 credits/image; disclose Stage 2 cost only when the user chooses to animate. Never mention animation, video credits or later steps in the Stage 1 intake/reply. Never generate on silence.
 2. **CHILD SAFETY IS NON-NEGOTIABLE.** Append the mandatory guardrail from `references/child-safety.md` to EVERY ImageGen and VideoGen prompt, for every user. Refuse unsafe requests with a friendly message.
 3. **ALWAYS cartoonize and beautify first (Stage 1) — any image, black-and-white or color.** The default is the full two-stage pipeline. Do NOT animate the raw upload directly. Black-and-white / line-art / doodle sources MUST be colorized and never returned uncolored; already-color sources keep their own colors — never desaturate or force-recolor them. Exception: only when the user explicitly says "don't change it, just animate my original".
-4. **STAGE 1 MUST BE CONFIRMED BEFORE STAGE 2 — A TWO-BUTTON CARD, NOT TYPED CHOICES.** After generating the cartoon image, stop, show it, and render `templates/gate-options.html` (two big tappable buttons): **不满意，重做**（→ IMAGE chip card, regenerate after the pick）/ **满意，做动画**（→ ANIMATION chip card in the same reply, generate after the pick）. Never type "满意吗？请回复" and never ask the user to type anything.
+4. **STAGE 1 MUST BE CONFIRMED BEFORE STAGE 2 — TWO-BUTTON CARD BY DEFAULT, CUSTOM TEXT ALLOWED.** After generating the cartoon image, stop, show it, and render `templates/gate-options.html` (two big tappable buttons): **不满意，重做**（→ IMAGE chip card, regenerate after the pick）/ **满意，做动画**（→ ANIMATION chip card in the same reply, generate after the pick）. Tapping is the default path; users may also type a custom request instead of tapping.
 5. **Never guess a model id.** Omit `model` unless the user names one.
 6. **One image per ImageGen call; one video per VideoGen call.** Independent images = parallel calls.
 7. **Audio: omit `generate_audio` by default.** The default model produces native audio automatically and rejects explicit audio control. Only set it (with a supporting model) when the user explicitly asks for sound or silence.
 8. **Deliver with `present_files`** — the cartoon image at Stage 1, the video at Stage 2.
 9. **The Stage 1 first frame MUST be ≤5 MB.** ImageGen PNGs are often 6–10 MB, but VideoGen rejects any `first_frame` larger than 5 MB. Before calling VideoGen, check the size; if over 5 MB, compress locally (no credits) to a ≤1200 px-wide JPEG and use that file. Never send an oversized frame.
-10. **EVERY CHOICE IS A TAPPABLE CARD — NEVER A NUMBERED TEXT LIST.** Use the card templates in `templates/` via the interactive widget tool: the first reply after receiving an image renders `templates/panel-image.html` (same message as the credit disclosure); the gate renders `templates/gate-options.html`; after option 2 the same reply renders `templates/panel-animation.html`. Follow the rendering priority in "Clickable cards" (widget → option-picker → minimal two-choice text fallback). **Printing the embedded chip library or a 1…50 numbered list into chat is a rule violation.** A 「选好了…」/「选项 1」/「选项 2」 message from the card is the user's answer — act on it directly. Defaults are pre-selected; select-and-generate is valid. Map selected chips to English fragments before calling the tool.
-11. **NO PASSTHROUGH — Stage 1 MUST visibly restyle the image.** The output must be a new, polished digital illustration in the chosen style: re-rendered lines and colors, paper/photo texture removed, background + lighting + details added. Keeping the source's white paper background, marker strokes or exact original look is a failure — regenerate with stronger wording instead of delivering a cleaned copy. **Preserve the original aspect ratio and full framing; never crop.**
-12. **SELF-CHECK STAGE 1 RESULT — AUTO-RETRY AT MOST ONCE.** After ImageGen returns, compare the result with the source: (a) does it still look like the original (white paper or photo background, marker strokes, same medium)? (b) did the aspect ratio change or content get cropped? If YES to either, regenerate ONCE with a stronger prompt ("fully re-render as a new polished digital illustration, replace the paper background with [background], remove marker texture, keep original aspect ratio, do not crop"). Disclose upfront that a failed self-check may trigger 1 auto-retry (~5–10 extra credits). Never auto-retry more than once; if the retry still fails, deliver the better image and say so honestly. Never deliver a cleaned copy when a retry is possible.
+10. **EVERY PRESET CHOICE IS A TAPPABLE CARD — NEVER A NUMBERED TEXT LIST.** Use the card templates in `templates/` via the interactive widget tool: the first reply after receiving an image renders `templates/panel-image.html` (same message as the Stage 1 credit disclosure); the gate renders `templates/gate-options.html`; after option 2 the same reply renders `templates/panel-animation.html`. Follow the rendering priority in "Clickable cards" (widget → option-picker → minimal two-choice text fallback). **Printing the embedded chip library or a 1…50 numbered list into chat is a rule violation.** A 「选好了…」/「选项 1」/「选项 2」 message from the card is the user's answer — act on it directly. Defaults are pre-selected; select-and-generate is valid. Map selected chips to English fragments before calling the tool.
+11. **NO PASSTHROUGH — Stage 1 MUST visibly restyle the image.** The output must be a new, polished digital illustration in the chosen style: re-rendered lines and colors, paper/photo texture removed, background + lighting + details added. Keeping the source's white paper background, marker strokes or exact original look is a failure — regenerate with stronger wording instead of delivering a cleaned copy. **Use the target output ratio, default 16:9; recompose the scene without cutting off the subject or important content.**
+12. **SELF-CHECK STAGE 1 RESULT — AUTO-RETRY AT MOST ONCE, ONLY FOR REAL FAILURES.** After ImageGen returns, check (a) whether it is still just the original cleaned up (paper/photo background, marker strokes, unchanged medium), or (b) whether the subject/important content is obviously cut off. Do NOT retry merely because the output ratio differs from the source: the default 16:9 output is intentional. Regenerate ONCE with stronger re-render/recomposition wording. Disclose upfront that a failed self-check may trigger 1 auto-retry (~5–10 extra credits). Never auto-retry more than once; if the retry still fails, deliver the better image and say so honestly.
+13. **CUSTOM TEXT IN CHAT IS ALWAYS ALLOWED AND HAS TOP PRIORITY.** At both Stage 1 and Stage 2, if the user types a description instead of tapping chips, use that description directly. Selected chips may supplement it only when they do not conflict. If the user's text conflicts with defaults or selected chips, the user's text wins. Never force the user back into the card or require them to select chips after giving a custom description.
 
 ## Intents & branching
 
@@ -97,28 +98,29 @@ Do NOT use for:
 | 转卡通再做成动画 / full pipeline (default) | Stage 1 → **confirm gate** → Stage 2 | The normal path |
 | 只做动画 / animate this image (explicit only) | Stage 2 only | Only when the user explicitly says to keep the image as-is |
 
-If intent is ambiguous, default to the full gated pipeline and ask once: "先帮你转成卡通图，你满意的话再做动画，好吗？"
+If intent is ambiguous, start with Stage 1 only and ask once: "先帮你转成卡通图，好吗？" Do not mention animation or later stages in this question.
 
 ## Workflow
 
-### Step 0 — Intake & confirm
+### Step 0 — Intake & confirm (Stage 1 only)
 
 1. Obtain the source image (local path / `http(s)` URL / data URL). If none, ask the user to upload one.
-2. **Render the IMAGE chip card in this reply** — pass `templates/panel-image.html` verbatim to the interactive widget tool (defaults pre-selected), same message as the credit disclosure. The user taps chips and taps 「用这组提示词生成卡通图 ↗」; the card sends 「选好了图片提示词：…」 back as the user's answer. If the user typed a description instead, match it to chips. Record the selected chips and their English fragments. Never replace the card with a numbered text list.
+2. **Render the IMAGE chip card in this reply** — pass `templates/panel-image.html` verbatim to the interactive widget tool (defaults pre-selected), same message as the Stage 1 credit disclosure. The user can tap chips and tap 「用这组提示词生成卡通图 ↗」, or ignore the presets and type a custom description in chat. Record selected chips if any; custom text has top priority. Never replace the card with a numbered text list.
 3. **Detect the source type.** Black-and-white / line art / doodle → the prompt MUST include the colorization clause; already-color image / photo / illustration → include the color-preserve clause (keep the original palette, do not desaturate) AND the full re-render clause. Both get beautified. Any image is eligible — never decline a source just because it is already in color.
-4. Obtain the animation description (Stage 2) later — via the ANIMATION chip panel only after the user picks 【2 满意，做动画】.
-5. **Disclose credits and confirm — in the same reply as the chip panel**: "先转成卡通图（约 5–10 积分；如果结果只是原图清理版或画面被裁，会自动重试 1 次，最多多 5–10 积分），你满意后再做 5 秒动画（约 50–100 积分）。先出卡通图看看？" Wait for a yes.
+4. **Use the target ratio.** Default to 16:9 so the cartoon frame is ready for the later animation stage. If the user explicitly asks for 9:16, another ratio, or the original ratio, use that instead. Do not ask about animation in this stage.
+5. **Disclose only Stage 1 credits and confirm — in the same reply as the chip panel**: "这是[彩色画/黑白线稿/照片]，将转换成[所选风格]，保留[主体与关键元素]并美化。本次只生成卡通图，约 5–10 积分；如果结果只是原图清理版或主体被截断，会自动重试 1 次，最多多 5–10 积分。" Fill the brackets from the actual source and user's style choice. Wait for a yes or a card submission. Never mention animation, video credits or later steps here.
 
 ### Step 1 — Cartoonize + beautify (ImageGen)
 
 1. Load schema: `ToolSearch({ tool_names: ["ImageGen"] })`.
 2. Invoke via `DeferExecuteTool`:
-   - `prompt`: style prompt built from the **selected IMAGE chips** (English fragments from the embedded chip library, assembled with the template in "Embedded chip library") + any free-text detail + the **full re-render / no-passthrough clause** (new polished digital illustration, remove paper & photo texture, add background + lighting + detail, keep aspect ratio, never crop) + colorization clause (mandatory for B&W) or color-preserve clause (for color sources) + child-safety guardrail. Style groups are exclusive; mood/background chips stack.
+   - `prompt`: style prompt built from the **selected IMAGE chips** (English fragments from the embedded chip library, assembled with the template in "Embedded chip library") + any custom chat description + the **full re-render / no-passthrough clause** (new polished digital illustration, remove paper & photo texture, add background + lighting + detail, recompose for the target ratio without cutting off the subject) + colorization clause (mandatory for B&W) or color-preserve clause (for color sources) + child-safety guardrail. Custom text overrides conflicting preset fragments. Style groups are exclusive; mood/background chips stack.
    - `images`: `[source_image_path]`
    - `name`: short file name (≤7 CJK chars / 5 words)
    - `output_dir`: `<workspace>/generated-images`
-   - Do NOT set `aspect_ratio` or `model`.
-3. **Self-check the result against the source (mandatory, hard rule 12):** passthrough (still paper/photo background, marker strokes, unchanged style) or crop/aspect change → **auto-retry ONCE** with stronger wording. Never more than once.
+   - `aspect_ratio`: **`16:9` by default**; use `9:16` or another value only when the user explicitly requests it. This intentional reshaping prevents a square default and avoids ratio-mismatch retries.
+   - Do NOT set `model`.
+3. **Self-check the result (mandatory, hard rule 12):** retry ONCE only if it is still a passthrough/cleanup copy or the subject/important content is obviously cut off. A ratio difference from the source is expected and is NOT a failure. Never more than one retry.
 4. Capture the returned image path → the cartoon image.
 5. **Deliver it immediately with `present_files` and STOP** — show the two-option gate (Step 1.5). Do not call VideoGen.
 
@@ -129,13 +131,13 @@ Show the cartoon image and render `templates/gate-options.html` — two big butt
 - **不满意，重做** → the card sends 「选项 1：不满意，重做…」 → render `templates/panel-image.html` again (defaults pre-selected); after the user picks, return to Step 1 and regenerate.
 - **满意，做动画** → the card sends 「选项 2：满意，做动画…」 → in the **same reply** render `templates/panel-animation.html` (defaults pre-selected); after the user picks (or taps generate with defaults), go to Step 2 and generate the video.
 
-A reply with only "满意吗？" or a typed question is a rule violation. If no widget tool exists, fall back to exactly two short lines plus「回复 1 或 2 就行」. Wait for an explicit answer; never enter Step 2 on silence.
+A reply with only "满意吗？" or a typed question when a card tool exists is a rule violation. If no widget tool exists, fall back to exactly two short lines plus「回复 1 或 2 就行」. If the user types a custom change request instead of tapping, treat it as **选项 1：不满意，重做** and apply that request directly. Wait for an explicit answer; never enter Stage 2 on silence.
 
 ### Step 2 — Animate (VideoGen)
 
 Run only after the user picks **选项 2：满意，做动画**. In the **same reply** as acknowledging that choice, render `templates/panel-animation.html` via the interactive widget tool.
 
-1. **Render the ANIMATION chip card** (`templates/panel-animation.html`, actions / scenes / FX / camera, defaults pre-selected). The user taps chips and taps 「用这些效果生成动画 ↗」; the card sends 「选好了动画效果：…」 back. If the user typed a description instead, match it to chips. Record the selected chips and English fragments. Only the ANIMATION card is shown here — never the IMAGE card.
+1. **Disclose the Stage 2 cost in the same reply as the ANIMATION card**: "5 秒动画约 50–100 积分，生成需要 1–3 分钟。" Then render `templates/panel-animation.html` (actions / scenes / FX / camera, defaults pre-selected). The user taps chips and taps 「用这些效果生成动画 ↗」; the card sends 「选好了动画效果：…」 back. If the user typed a custom motion description instead, use it directly; selected chips are optional and only supplement non-conflicting details. Record any selected chips and English fragments. Only the ANIMATION card is shown here — never the IMAGE card.
 2. **Ensure the first frame is ≤5 MB.** Check the approved cartoon image's file size. If it exceeds 5 MB, compress it locally — this costs no credits:
    ```bash
    FFMPEG=$(python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())")
@@ -144,7 +146,7 @@ Run only after the user picks **选项 2：满意，做动画**. In the **same r
    A 6.5 MB PNG typically drops to ~180 KB. Use the compressed `.jpg` as `first_frame`. If `imageio_ffmpeg` is not installed, use any available ffmpeg binary with the same arguments. Never send an oversized frame — VideoGen rejects it.
 3. Load schema: `ToolSearch({ tool_names: ["VideoGen"] })`.
 4. Invoke via `DeferExecuteTool`:
-   - `prompt`: motion built from the **selected ANIMATION chips** (English fragments from the embedded chip library, assembled with the animation template there) + any free-text detail + child-safety guardrail. Refer to the frame as "image 1". Aim for lively, expressive, multi-element motion — not a simple bob.
+   - `prompt`: motion built from the **selected ANIMATION chips** (English fragments from the embedded chip library, assembled with the animation template there) + any custom chat description + child-safety guardrail. Custom text overrides conflicting preset motion. Refer to the frame as "image 1". Aim for lively, expressive, multi-element motion — not a simple bob.
    - `first_frame`: the **approved cartoon image** from Step 1, **compressed to ≤5 MB per step 2** if needed
    - `duration`: `5` by default
    - `aspect_ratio`: OMIT — inherits frame ratio
@@ -163,12 +165,14 @@ Call `present_files` with the video. Keep the reply short and upbeat.
 | Parameter | Default | Override when user says |
 |---|---|---|
 | Cartoonize | **ON — cartoonize + beautify (B&W colorized, color sources keep their colors)** | "don't change it, just animate" |
-| Cartoon style | 童趣彩色卡通 / playful color cartoon | names a style |
+| Cartoon style | 童趣彩色卡通 / playful color cartoon | names a style or gives a custom description |
+| Stage 1 output ratio | **16:9** (animation-ready) | asks for 9:16 / another ratio / original ratio |
 | Stage 1 gate | **ON — stop and show exactly 2 options (不满意重做 / 满意做动画)** | never skipped |
-| Stage 1 self-check | **ON — auto-retry once if passthrough or cropped** (~5–10 extra credits) | never skipped |
+| Stage 1 self-check | **ON — auto-retry once only for passthrough or obvious subject cropping** (~5–10 extra credits) | never skipped |
+| Custom description | **top priority over preset chips** | always honored at Stage 1 and Stage 2 |
 | Motion | lively combo | describes a motion or names a recipe |
 | Video duration | 5 s | gives a duration |
-| Video ratio | inherit from frame | asks for 9:16 / 16:9 |
+| Video ratio | inherit from the approved frame (normally 16:9) | asks for 9:16 / 16:9 |
 | Audio | **omit `generate_audio`** — model produces native audio | explicitly asks for 声音/配乐 or 安静 |
 | First frame size | **auto-compress to ≤5 MB** (JPEG ≤1200 px) if over limit | never skipped |
 | Prompt chips | **ON — show panel before every generation** (defaults pre-selected) | never skipped |
@@ -181,7 +185,7 @@ Call `present_files` with the video. Keep the reply short and upbeat.
 - **`generate_audio` rejected**: drop the parameter and retry (the video still gets native audio).
 - **First frame over 5 MB rejected**: compress to a ≤1200 px-wide JPEG and retry with the compressed path.
 - **Generation fails**: report the error honestly, do not fabricate a file path.
-- **Stage 1 output looks identical to the source or is cropped (passthrough)**: follow hard rule 12 — auto-retry ONCE with stronger wording: "fully re-render as a new polished digital illustration, remove white paper background and marker strokes, add background and lighting, keep aspect ratio, do not crop". Max one retry; if it still fails, deliver the better image and say so honestly.
+- **Stage 1 output looks identical to the source or obviously cuts off the subject**: follow hard rule 12 — auto-retry ONCE with stronger wording: "fully re-render as a new polished digital illustration, remove white paper background and marker strokes, add background and lighting, recompose for the target aspect ratio without cutting off the subject". Max one retry; if it still fails, deliver the better image and say so honestly. Do not retry merely because the ratio differs from the source.
 - **User declines the credit cost**: stop. Do not generate. Offer to do just Stage 1.
 - **Unsafe request**: refuse with the friendly wording in `references/child-safety.md`.
 
@@ -251,10 +255,10 @@ Show before every ImageGen call. **默认选中：`童趣绘本` + `明亮` + `�
 
 **IMAGE 拼装模板**
 ```
-Restyle image 1 into [STYLE fragment]. [MOOD fragments joined by ", "]. [BACKGROUND fragments joined by ", "]. Keep the subject, pose, composition and identity of image 1; preserve the original aspect ratio and full framing, do not crop. Remove the paper texture, photo background and hand-drawn marker strokes — a brand-new polished digital illustration, not a cleanup copy of the original. [COLORIZE CLAUSE if source is B&W/line art/doodle; COLOR-PRESERVE CLAUSE if source is already color] Add a tasteful background, soft lighting and beautifying details. Only the art style changes — the subject stays the same. [USER FREE TEXT] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
+Restyle image 1 into [STYLE fragment]. [MOOD fragments joined by ", "]. [BACKGROUND fragments joined by ", "]. Keep the subject, identity and key visual elements of image 1, but recompose the scene for the target [ASPECT RATIO] output without cutting off the subject or important content. Remove the paper texture, photo background and hand-drawn marker strokes — a brand-new polished digital illustration, not a cleanup copy of the original. [COLORIZE CLAUSE if source is B&W/line art/doodle; COLOR-PRESERVE CLAUSE if source is already color] Add a tasteful background, soft lighting and beautifying details. Only the art style changes — the subject stays the same. [USER FREE TEXT — top priority; override conflicting preset fragments] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
 ```
 - 黑白来源的 COLORIZE CLAUSE：`Colorize the black-and-white line art into rich, vibrant, cheerful colors. Fill in natural colors for every element (sky, grass, characters, objects). Add a soft colorful background, gentle lighting and shading, and tasteful decorative details. Do not leave any area uncolored or grayscale.`
-- 彩色来源的 COLOR-PRESERVE CLAUSE：`Keep the original color family and palette of image 1 — do not convert it to black and white or grayscale — but fully re-render it as a new polished digital illustration in the target style. Remove the white paper background, photo background, shadows and hand-drawn marker strokes of the original. Enhance the colors to be vivid and harmonious, and add a tasteful background, soft lighting, shading and decorative details. Preserve the original aspect ratio and full framing; do not crop.`
+- 彩色来源的 COLOR-PRESERVE CLAUSE：`Keep the original color family and palette of image 1 — do not convert it to black and white or grayscale — but fully re-render it as a new polished digital illustration in the target style. Remove the white paper background, photo background, shadows and hand-drawn marker strokes of the original. Enhance the colors to be vivid and harmonious, and add a tasteful background, soft lighting, shading and decorative details. Recompose for the target aspect ratio without cutting off the subject or important content.`
 
 ### Stage 2 — ANIMATION panel
 
@@ -321,7 +325,7 @@ Show after the user picks 【2 满意，做动画】. **默认选中：`挥手` 
 
 **ANIMATION 拼装模板**
 ```
-Animate image 1 with [ACTION fragments], [SCENE fragments], [FX fragments], [CAMERA fragments]. Make the motion lively, expressive and rich — multiple elements moving naturally, not a simple bob. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. [USER FREE TEXT] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
+Animate image 1 with [ACTION fragments], [SCENE fragments], [FX fragments], [CAMERA fragments]. Make the motion lively, expressive and rich — multiple elements moving naturally, not a simple bob. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. [USER FREE TEXT — top priority; override conflicting preset motion] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
 ```
 ### 极简文本兜底（仅当环境既无交互卡片组件、也无选项弹窗工具时）
 

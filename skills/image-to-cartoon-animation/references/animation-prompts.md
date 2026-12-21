@@ -1,6 +1,6 @@
 # Animation Recipes
 
-Motion prompts and parameter notes for Stage 2 (VideoGen first-frame animation). Pick a motion recipe, combine with the user's description, and fill into the prompt template.
+Motion prompts and parameter notes for Stage 2 (VideoGen first-frame animation). Pick a motion recipe or use the user's custom chat description directly. Custom text has top priority and overrides conflicting preset motion.
 
 Append the mandatory child-safety guardrail from `references/child-safety.md` to every prompt generated from this file.
 
@@ -30,7 +30,7 @@ Append the mandatory child-safety guardrail from `references/child-safety.md` to
 ## Prompt template (Stage 2)
 
 ```
-Animate image 1 with [MOTION PHRASE]. Make the motion lively, expressive and rich — multiple elements moving naturally, not a simple bob. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. [EXTRA USER DETAIL] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
+Animate image 1 with [MOTION PHRASE]. Make the motion lively, expressive and rich — multiple elements moving naturally, not a simple bob. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. [EXTRA USER DETAIL — top priority; override conflicting preset motion] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
 ```
 
 Examples:
@@ -51,7 +51,7 @@ Examples:
 | `first_frame` | REQUIRED — the **approved cartoon image** from Stage 1 (or the user's image only if they explicitly asked to keep it as-is). **MUST be ≤5 MB** — ImageGen PNGs are often 6–10 MB; if oversized, compress locally to a ≤1200 px-wide JPEG (ffmpeg `-vf "scale=1200:-1" -q:v 3`) and use the compressed file. Cannot be combined with `reference_images` / `reference_videos` / `reference_audios`. |
 | `prompt` | Describe character action + scene motion + camera + mood. Refer to the frame as "image 1". Do not describe a new subject — the frame defines it. |
 | `duration` | Default 5 s. Only set when the user asks. Longer = more credits. |
-| `aspect_ratio` | OMIT with a first frame — video inherits the frame's ratio. Only set if user explicitly asks for 9:16 / 16:9 (may crop). |
+| `aspect_ratio` | OMIT with a first frame — video inherits the approved frame's ratio (normally 16:9 from Stage 1). Only set if the user explicitly requests a different ratio. |
 | `generate_audio` | **OMIT by default** — the default model (`minimax-h3`) produces native audio automatically and rejects explicit audio control. Only set it with a supporting model (`custom-model-happywan` / `custom-model-happywan-prime`) when the user explicitly asks for sound or silence. This is audio control, NOT spoken narration — the platform has no TTS tool. |
 | `resolution` | Omit unless requested. Default is model default. |
 | `model` | Omit unless the user names one. |
