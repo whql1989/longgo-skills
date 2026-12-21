@@ -91,18 +91,18 @@ function sbSummary() {
 function sbPaint(btn) {
   var row = btn.parentElement;
   if (!row || !row.querySelectorAll) return;
-  var g = btn.dataset.group, picked = sbState[g] || [];
+  var g = row.dataset.group, picked = sbState[g] || [];
   row.querySelectorAll('.sb-chip').forEach(function (c) {
     if (picked.indexOf(c.dataset.val) >= 0) c.classList.add('on');
     else c.classList.remove('on');
   });
-  var wrap = row.parentElement;
+  var wrap = row.parentElement && row.parentElement.parentElement;
   var el = wrap && wrap.querySelector ? wrap.querySelector('#sb-selected') : null;
   if (el) el.textContent = '已选：' + sbSummary();
 }
 function sbToggle(btn) {
   var row = btn.parentElement;
-  var g = btn.dataset.group, v = btn.dataset.val;
+  var g = row.dataset.group, v = btn.dataset.val;
   if (!sbState[g]) sbState[g] = [];
   if (row && row.dataset.mode === 'single') {
     sbState[g] = [v];

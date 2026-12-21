@@ -110,17 +110,18 @@ function anSummary() {
 function anPaint(btn) {
   var row = btn.parentElement;
   if (!row || !row.querySelectorAll) return;
-  var g = btn.dataset.group, picked = anState[g] || [];
+  var g = row.dataset.group, picked = anState[g] || [];
   row.querySelectorAll('.an-chip').forEach(function (c) {
     if (picked.indexOf(c.dataset.val) >= 0) c.classList.add('on');
     else c.classList.remove('on');
   });
-  var wrap = row.parentElement;
+  var wrap = row.parentElement && row.parentElement.parentElement;
   var el = wrap && wrap.querySelector ? wrap.querySelector('#an-selected') : null;
   if (el) el.textContent = '已选：' + anSummary();
 }
 function anToggle(btn) {
-  var g = btn.dataset.group, v = btn.dataset.val;
+  var row = btn.parentElement;
+  var g = row.dataset.group, v = btn.dataset.val;
   if (!anState[g]) anState[g] = [];
   var i = anState[g].indexOf(v);
   if (i < 0) {

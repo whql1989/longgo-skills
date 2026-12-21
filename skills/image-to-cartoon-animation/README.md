@@ -25,7 +25,7 @@
 
 | 文件 | 说明 |
 |---|---|
-| `image-to-cartoon-animation.zip` | 技能包本体（v1.8.2），含 `SKILL.md` + 4 个参考文件 + 3 个卡片模板 |
+| `image-to-cartoon-animation.zip` | 技能包本体（v1.8.4），含 `SKILL.md` + 4 个参考文件 + 3 个卡片模板 |
 | `image-to-cartoon-animation.png` | 技能图标，512×512（≤500 KB），上架后配置为技能市场头像 |
 | `README.md` | 本说明文件 |
 
@@ -49,7 +49,7 @@ image-to-cartoon-animation/
 
 - **技术 name**：`image-to-cartoon-animation`（hyphen-case，平台技术标识）
 - **display_name**：神笔 / MagicBrush
-- **version**：1.8.2
+- **version**：1.8.4
 - **author**：wanghaoqinglong
 - **依赖工具**：`ImageGen`（图生图卡通化）、`VideoGen`（首帧动画），均为平台内置工具
 - **平台规范**：已按开放平台规范校验通过（frontmatter 必填字段、目录结构、安全扫描全部合规）
