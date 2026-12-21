@@ -5,7 +5,7 @@ display_name_en: MagicBrush
 description: "MagicBrush (by LongGo) — Turn any user-provided image — a child's drawing, a black-and-white sketch, a color illustration, a photo or a screenshot — into a colorful cartoon image first, then into a lively animation. This skill should be used when the user uploads/provides an image and asks to convert it to a cartoon/anime/illustration/chibi style, to colorize a black-and-white drawing, or to make an image move/animate/into a video. It orchestrates the ImageGen tool (image-to-image cartoonization: colorizes black-and-white sources, keeps the colors of color sources, and beautifies every image) and the VideoGen tool (first-frame animation). The pipeline is two-stage and gated: generate the cartoon image, show it to the user for confirmation, then animate only after the user approves and describes the motion. Anyone may use it — children and adults alike."
 description_zh: "神笔（龍行出品）——把用户提供的任意图片——小朋友自己画的画、黑白线稿、彩色插画、照片、截图都可以——先转成卡通图（黑白画自动上色，彩色图保留原色并美化），确认满意后再做成会动的动画。适用于『转卡通/动漫/插画/漫画/黏土/手绘风』『给黑白画上色』『把彩色照片/插画转成动漫并动起来』『让图片动起来/生成动画』等场景。技能编排 ImageGen（图生图卡通化+美化）与 VideoGen（首帧生成动画），采用两阶段确认流程：先出卡通图给用户确认，用户满意并给出动画描述后才生成视频。不严格区分用户，小朋友和成人都能用。"
 description_en: "MagicBrush by LongGo — Convert any user-provided image (a child's drawing, black-and-white sketch, color illustration, photo or screenshot) into a colorful cartoon image, confirm it with the user, then animate it into a short video via ImageGen and VideoGen. Two-stage gated pipeline: colorize black-and-white sources, preserve colors of color sources, and beautify every image. For kids and adults alike."
-version: 1.5.1
+version: 1.6.0
 author: wanghaoqinglong
 examples_zh: ["上传孩子的黑白画，转成彩色卡通图，我确认后再做成动画", "把这张彩色照片转成动漫风格，再做成会动的视频", "上传宠物照片，转成 Q 版卡通再做成带粒子特效的动画"]
 examples_en: ["Upload a child's black-and-white drawing, turn it into a colorful cartoon, then animate it after I confirm", "Turn this color photo into anime style, then make it move as a short video", "Upload a pet photo, restyle to chibi, then animate with floating particles"]
@@ -23,23 +23,23 @@ Turn **any** static image — a **child's own drawing**, a black-and-white sketc
 
 Both tools are **deferred tools**: load their schema with `ToolSearch`, then invoke with `DeferExecuteTool`. Never call them by name directly.
 
-### Clickable prompt chips (mandatory — never skip)
+### Clickable prompt chips (mandatory — never skip, library embedded below)
 
-Children often cannot type style/motion descriptions. So **before every generation**, show a chip panel and let the user tap words instead of typing. The chip library and mapping tables live in `references/prompt-chips.md`.
+Children often cannot type style/motion descriptions. So **before every generation**, show a chip panel and let the user tap words instead of typing. **The full chip library with English fragments is embedded at the end of this file (section "Embedded chip library") — use it directly; you never need to open `references/prompt-chips.md` to show a panel.**
 
 - **Before Stage 1** → show the **IMAGE panel** (styles / moods / backgrounds) only.
 - **Before Stage 2** → show the **ANIMATION panel** (actions / scenes / FX / camera) only.
 - Never show both panels at once — the pipeline is staged, one panel per stage. No tabs.
 - Panels come with defaults pre-selected. The user can accept with one tap or change anything.
-- Map each selected chip to its English fragment from `references/prompt-chips.md`, append the child-safety guardrail, then call the tool. Free-text descriptions still work — match them to chips and use the same fragments.
+- Map each selected chip to its English fragment from the embedded library, append the child-safety guardrail, then call the tool. Free-text descriptions still work — match them to chips and use the same fragments.
 
-**The FIRST reply after receiving an image MUST contain the IMAGE panel — in the same message as the credit disclosure.** A reply that only says "确认开始第 1 步吗？" with no style/mood/background choices is a rule violation. If a clickable UI component is unavailable, output the panel as a plain chat list with this template (list every chip of each group from `references/prompt-chips.md`, mark defaults):
+**The FIRST reply after receiving an image MUST contain the full IMAGE panel — in the same message as the credit disclosure.** A reply that only says "确认开始第 1 步吗？" with no style/mood/background choices is a rule violation. If a clickable UI component is unavailable, output the panel as a plain chat list with this template (list every chip, mark defaults):
 
 ```
 先选风格 / 氛围 / 背景（点选或回复编号，带（默认）的不用改）：
 【风格 · 单选】1 童趣绘本（默认） 2 日系动漫 3 Q版卡通 4 美式卡通 5 皮克斯3D 6 黏土定格 7 水彩手绘 8 漫画风 9 像素风 10 油画风 11 中国水墨 12 低多边形
-【氛围 · 多选】<列出 prompt-chips.md 氛围组全部词，默认项标（默认）>
-【背景 · 多选】<列出 prompt-chips.md 背景组全部词，默认项标（默认）>
+【氛围 · 多选】唯美 梦幻 可爱 暖心 清新 节日喜庆 酷炫 神秘 明亮（默认） 柔和 童话 温馨 活泼 安静 复古
+【背景 · 多选】蓝天白云（默认） 星空 糖果世界 森林 海边 花园 太空 雪山 城市 彩虹
 回复「默认」或「生成」= 用预选项开始。
 ```
 
@@ -47,9 +47,11 @@ Children often cannot type style/motion descriptions. So **before every generati
 
 **Never skip the confirmation gate.** The pipeline is strictly staged:
 
-1. Upload image → **generate the colorful cartoon image**.
-2. **Stop and show the cartoon image to the user.** Ask whether they are happy with it, want a different style, or want it regenerated.
-3. Only after the user approves **and** provides an animation description, generate the video.
+1. Upload image → **generate the cartoon image**.
+2. **Stop and show the cartoon image with EXACTLY two options** (see Step 1.5):
+   - **选项 1：不满意，重做** → show the IMAGE chip panel again; regenerate after the user picks.
+   - **选项 2：满意，做动画** → immediately show the ANIMATION chip panel; generate the video after the user picks.
+3. Never generate the video before the user picks option 2 and selects animation chips.
 
 Skipping the gate wastes credits and produces results the user does not want.
 
@@ -74,14 +76,15 @@ Do NOT use for:
 1. **Disclose credit cost BEFORE generating, and get the user's go-ahead.** ImageGen ~5–10 credits/image; VideoGen ~50–100 credits/5 s, 1–3 min. State which stages will run and the cost, then wait for confirmation. Never generate on silence.
 2. **CHILD SAFETY IS NON-NEGOTIABLE.** Append the mandatory guardrail from `references/child-safety.md` to EVERY ImageGen and VideoGen prompt, for every user. Refuse unsafe requests with a friendly message.
 3. **ALWAYS cartoonize and beautify first (Stage 1) — any image, black-and-white or color.** The default is the full two-stage pipeline. Do NOT animate the raw upload directly. Black-and-white / line-art / doodle sources MUST be colorized and never returned uncolored; already-color sources keep their own colors — never desaturate or force-recolor them. Exception: only when the user explicitly says "don't change it, just animate my original".
-4. **STAGE 1 MUST BE CONFIRMED BEFORE STAGE 2.** After generating the cartoon image, stop and show it to the user. Never jump straight to video. Present three choices: 满意，继续做动画 / 换一个风格重新生成 / 再生成一张. Only proceed after the user approves and gives an animation description.
+4. **STAGE 1 MUST BE CONFIRMED BEFORE STAGE 2 — EXACTLY TWO OPTIONS.** After generating the cartoon image, stop and show it with exactly two choices: **选项 1：不满意，重做**（show the IMAGE chip panel again, regenerate after the user picks） / **选项 2：满意，做动画**（show the ANIMATION chip panel, generate the video after the user picks）.
 5. **Never guess a model id.** Omit `model` unless the user names one.
 6. **One image per ImageGen call; one video per VideoGen call.** Independent images = parallel calls.
 7. **Audio: omit `generate_audio` by default.** The default model produces native audio automatically and rejects explicit audio control. Only set it (with a supporting model) when the user explicitly asks for sound or silence.
 8. **Deliver with `present_files`** — the cartoon image at Stage 1, the video at Stage 2.
 9. **The Stage 1 first frame MUST be ≤5 MB.** ImageGen PNGs are often 6–10 MB, but VideoGen rejects any `first_frame` larger than 5 MB. Before calling VideoGen, check the size; if over 5 MB, compress locally (no credits) to a ≤1200 px-wide JPEG and use that file. Never send an oversized frame.
-10. **THE FIRST REPLY MUST INCLUDE THE IMAGE CHIP PANEL, IN THE SAME MESSAGE AS THE CREDIT DISCLOSURE.** Before Stage 1 show the IMAGE panel; before Stage 2 show the ANIMATION panel (see `references/prompt-chips.md`). Never show both at once, never use tabs, never skip the panel just because the user did not type. If a clickable UI is unavailable, fall back to the numbered chat list template in "Clickable prompt chips" — still never skip. Defaults are pre-selected; accept-and-generate with one tap is valid. Map selected chips to English fragments before calling the tool.
+10. **THE FIRST REPLY MUST INCLUDE THE FULL IMAGE CHIP PANEL, IN THE SAME MESSAGE AS THE CREDIT DISCLOSURE.** Use the embedded library at the end of this file. Before Stage 1 show the IMAGE panel; before Stage 2 (triggered by option 2) show the ANIMATION panel. Never show both at once, never use tabs, never skip the panel just because the user did not type. If a clickable UI is unavailable, fall back to the numbered chat list template — still never skip. Defaults are pre-selected; accept-and-generate with one tap is valid. Map selected chips to English fragments before calling the tool.
 11. **NO PASSTHROUGH — Stage 1 MUST visibly restyle the image.** The output must be a new, polished digital illustration in the chosen style: re-rendered lines and colors, paper/photo texture removed, background + lighting + details added. Keeping the source's white paper background, marker strokes or exact original look is a failure — regenerate with stronger wording instead of delivering a cleaned copy. **Preserve the original aspect ratio and full framing; never crop.**
+12. **SELF-CHECK STAGE 1 RESULT — AUTO-RETRY AT MOST ONCE.** After ImageGen returns, compare the result with the source: (a) does it still look like the original (white paper or photo background, marker strokes, same medium)? (b) did the aspect ratio change or content get cropped? If YES to either, regenerate ONCE with a stronger prompt ("fully re-render as a new polished digital illustration, replace the paper background with [background], remove marker texture, keep original aspect ratio, do not crop"). Disclose upfront that a failed self-check may trigger 1 auto-retry (~5–10 extra credits). Never auto-retry more than once; if the retry still fails, deliver the better image and say so honestly. Never deliver a cleaned copy when a retry is possible.
 
 ## Intents & branching
 
@@ -98,38 +101,38 @@ If intent is ambiguous, default to the full gated pipeline and ask once: "先帮
 ### Step 0 — Intake & confirm
 
 1. Obtain the source image (local path / `http(s)` URL / data URL). If none, ask the user to upload one.
-2. **Show the IMAGE chip panel in this reply** (styles / moods / backgrounds) from `references/prompt-chips.md`, with defaults pre-selected — see the mandatory template in "Clickable prompt chips". It must appear in the reply text, never only in your plan. Let the user tap or reply a number to choose. If the user just typed a description, match it to chips. Record the selected chips and their English fragments.
+2. **Show the full IMAGE chip panel in this reply** (styles / moods / backgrounds) from the **embedded chip library at the end of this file**, with defaults pre-selected — see the mandatory template in "Clickable prompt chips". It must appear in the reply text, never only in your plan. Let the user tap or reply a number to choose. If the user just typed a description, match it to chips. Record the selected chips and their English fragments.
 3. **Detect the source type.** Black-and-white / line art / doodle → the prompt MUST include the colorization clause; already-color image / photo / illustration → include the color-preserve clause (keep the original palette, do not desaturate) AND the full re-render clause. Both get beautified. Any image is eligible — never decline a source just because it is already in color.
-4. Obtain the animation description (Stage 2). If none, wait until after the cartoon image is approved.
-5. **Disclose credits and confirm — in the same reply as the chip panel**: "先转成卡通图（约 5–10 积分），你满意后再做 5 秒动画（约 50–100 积分）。先出卡通图看看？" Wait for a yes.
+4. Obtain the animation description (Stage 2) later — via the ANIMATION chip panel only after the user picks 【2 满意，做动画】.
+5. **Disclose credits and confirm — in the same reply as the chip panel**: "先转成卡通图（约 5–10 积分；如果结果只是原图清理版或画面被裁，会自动重试 1 次，最多多 5–10 积分），你满意后再做 5 秒动画（约 50–100 积分）。先出卡通图看看？" Wait for a yes.
 
 ### Step 1 — Cartoonize + beautify (ImageGen)
 
 1. Load schema: `ToolSearch({ tool_names: ["ImageGen"] })`.
 2. Invoke via `DeferExecuteTool`:
-   - `prompt`: style prompt built from the **selected IMAGE chips** (English fragments from `references/prompt-chips.md`, assembled with the template there) + any free-text detail + the **full re-render / no-passthrough clause** (new polished digital illustration, remove paper & photo texture, add background + lighting + detail, keep aspect ratio, never crop) + colorization clause (mandatory for B&W) or color-preserve clause (for color sources) + child-safety guardrail. Style groups are exclusive; mood/background chips stack.
+   - `prompt`: style prompt built from the **selected IMAGE chips** (English fragments from the embedded chip library, assembled with the template in "Embedded chip library") + any free-text detail + the **full re-render / no-passthrough clause** (new polished digital illustration, remove paper & photo texture, add background + lighting + detail, keep aspect ratio, never crop) + colorization clause (mandatory for B&W) or color-preserve clause (for color sources) + child-safety guardrail. Style groups are exclusive; mood/background chips stack.
    - `images`: `[source_image_path]`
    - `name`: short file name (≤7 CJK chars / 5 words)
    - `output_dir`: `<workspace>/generated-images`
    - Do NOT set `aspect_ratio` or `model`.
-3. Capture the returned image path → the cartoon image.
-4. **Deliver it immediately with `present_files` and STOP.** Do not call VideoGen.
+3. **Self-check the result against the source (mandatory, hard rule 12):** passthrough (still paper/photo background, marker strokes, unchanged style) or crop/aspect change → **auto-retry ONCE** with stronger wording. Never more than once.
+4. Capture the returned image path → the cartoon image.
+5. **Deliver it immediately with `present_files` and STOP** — show the two-option gate (Step 1.5). Do not call VideoGen.
 
-### Step 1.5 — Confirmation gate (mandatory)
+### Step 1.5 — Confirmation gate (mandatory — exactly two options)
 
-Show the cartoon image and ask the user to choose:
+Show the cartoon image and give ONLY these two options:
 
-- **满意，继续做动画** → go to Step 2
-- **换一个风格** → return to Step 1 with a different style
-- **重新生成一张** → return to Step 1 with adjusted details
+- **选项 1：不满意，重做** → show the full IMAGE chip panel again (defaults pre-selected); after the user picks, return to Step 1 and regenerate.
+- **选项 2：满意，做动画** → immediately show the full ANIMATION chip panel (defaults pre-selected); after the user picks (or replies「默认」), go to Step 2 and generate the video.
 
-Wait for an explicit answer. Never enter Step 2 on silence or on "maybe".
+A reply with only "满意吗？" or three loose choices is a rule violation. Wait for an explicit answer; never enter Step 2 on silence.
 
 ### Step 2 — Animate (VideoGen)
 
-Run only after the user approves the cartoon image and provides an animation description.
+Run only after the user picks **选项 2：满意，做动画**. In the **same reply** as acknowledging that choice, show the full ANIMATION chip panel.
 
-1. **Render the ANIMATION chip panel** (actions / scenes / FX / camera) from `references/prompt-chips.md`, with defaults pre-selected. Let the user tap to pick motions. If the user already typed a description, match it to chips. Record the selected chips and English fragments. Only the ANIMATION panel is shown here — never the IMAGE panel.
+1. **Show the full ANIMATION chip panel** (actions / scenes / FX / camera) from the embedded chip library, with defaults pre-selected. Let the user tap or reply numbers to pick motions. If the user already typed a description, match it to chips. Record the selected chips and English fragments. Only the ANIMATION panel is shown here — never the IMAGE panel.
 2. **Ensure the first frame is ≤5 MB.** Check the approved cartoon image's file size. If it exceeds 5 MB, compress it locally — this costs no credits:
    ```bash
    FFMPEG=$(python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())")
@@ -138,7 +141,7 @@ Run only after the user approves the cartoon image and provides an animation des
    A 6.5 MB PNG typically drops to ~180 KB. Use the compressed `.jpg` as `first_frame`. If `imageio_ffmpeg` is not installed, use any available ffmpeg binary with the same arguments. Never send an oversized frame — VideoGen rejects it.
 3. Load schema: `ToolSearch({ tool_names: ["VideoGen"] })`.
 4. Invoke via `DeferExecuteTool`:
-   - `prompt`: motion built from the **selected ANIMATION chips** (English fragments from `references/prompt-chips.md`, assembled with the template there) + any free-text detail + child-safety guardrail. Refer to the frame as "image 1". Aim for lively, expressive, multi-element motion — not a simple bob.
+   - `prompt`: motion built from the **selected ANIMATION chips** (English fragments from the embedded chip library, assembled with the animation template there) + any free-text detail + child-safety guardrail. Refer to the frame as "image 1". Aim for lively, expressive, multi-element motion — not a simple bob.
    - `first_frame`: the **approved cartoon image** from Step 1, **compressed to ≤5 MB per step 2** if needed
    - `duration`: `5` by default
    - `aspect_ratio`: OMIT — inherits frame ratio
@@ -158,7 +161,8 @@ Call `present_files` with the video. Keep the reply short and upbeat.
 |---|---|---|
 | Cartoonize | **ON — cartoonize + beautify (B&W colorized, color sources keep their colors)** | "don't change it, just animate" |
 | Cartoon style | 童趣彩色卡通 / playful color cartoon | names a style |
-| Stage 1 gate | **ON — always stop and confirm** | never skipped |
+| Stage 1 gate | **ON — stop and show exactly 2 options (不满意重做 / 满意做动画)** | never skipped |
+| Stage 1 self-check | **ON — auto-retry once if passthrough or cropped** (~5–10 extra credits) | never skipped |
 | Motion | lively combo | describes a motion or names a recipe |
 | Video duration | 5 s | gives a duration |
 | Video ratio | inherit from frame | asks for 9:16 / 16:9 |
@@ -174,7 +178,7 @@ Call `present_files` with the video. Keep the reply short and upbeat.
 - **`generate_audio` rejected**: drop the parameter and retry (the video still gets native audio).
 - **First frame over 5 MB rejected**: compress to a ≤1200 px-wide JPEG and retry with the compressed path.
 - **Generation fails**: report the error honestly, do not fabricate a file path.
-- **Stage 1 output looks identical to the source (passthrough)**: do NOT deliver a cleaned copy. Regenerate with stronger wording: "fully re-render as a new polished digital illustration, remove white paper background and marker strokes, add background and lighting, keep aspect ratio, do not crop".
+- **Stage 1 output looks identical to the source or is cropped (passthrough)**: follow hard rule 12 — auto-retry ONCE with stronger wording: "fully re-render as a new polished digital illustration, remove white paper background and marker strokes, add background and lighting, keep aspect ratio, do not crop". Max one retry; if it still fails, deliver the better image and say so honestly.
 - **User declines the credit cost**: stop. Do not generate. Offer to do just Stage 1.
 - **Unsafe request**: refuse with the friendly wording in `references/child-safety.md`.
 
@@ -183,4 +187,151 @@ Call `present_files` with the video. Keep the reply short and upbeat.
 - `references/child-safety.md` — mandatory guardrail + refusal wording (必读 before any generation).
 - `references/cartoon-styles.md` — style library, colorization/beautification rules, prompt templates (必读 before Stage 1).
 - `references/animation-prompts.md` — lively motion recipes + parameter notes (必读 before Stage 2).
-- `references/prompt-chips.md` — clickable chip library, Chinese→English mapping, default selections, panel rules (必读 before rendering any chip panel).
+- `references/prompt-chips.md` — duplicate backup of the chip library (the full library is embedded at the end of this file — use the embedded one).
+
+---
+
+## Embedded chip library（内嵌词库 — 直接用这里，不必再读 references）
+
+### Stage 1 — IMAGE panel
+
+Show before every ImageGen call. **默认选中：`童趣绘本` + `明亮` + `蓝天白云`。**
+
+**风格（单选，默认 童趣绘本）**
+- 童趣绘本（默认） = Playful children's storybook cartoon style, soft rounded shapes, gentle shading
+- 日系动漫 = Japanese anime style, clean cel shading, vibrant colors, expressive eyes
+- Q版卡通 = Chibi kawaii style, oversized head, small body, rounded shapes
+- 美式卡通 = Western animation cartoon style, bold outlines, smooth shapes, warm palette
+- 皮克斯3D = 3D animated film style, Pixar-like, soft subsurface shading, friendly rounded forms
+- 黏土定格 = Claymation stop-motion style, handcrafted clay texture, soft lighting
+- 水彩手绘 = Watercolor illustration style, soft washed colors, visible paper texture
+- 漫画风 = Comic book style, bold ink outlines, halftone shading, saturated colors
+- 像素风 = Pixel art style, retro 8-bit game look, crisp blocks
+- 油画风 = Oil painting style, rich expressive brushwork, warm tones
+- 中国水墨 = Chinese ink wash painting style, elegant brush strokes, soft gradients
+- 低多边形 = Low-poly geometric style, flat polygonal facets, modern look
+
+**氛围（多选，默认 明亮）**
+- 唯美 = beautiful and aesthetic
+- 梦幻 = dreamy and ethereal
+- 可爱 = kawaii and cute
+- 暖心 = warm and cozy
+- 清新 = fresh and clean
+- 节日喜庆 = festive and cheerful
+- 酷炫 = cool and dynamic
+- 神秘 = mysterious and magical
+- 明亮（默认） = bright and vibrant
+- 柔和 = soft and gentle
+- 童话 = fairy-tale storybook feel
+- 温馨 = heartwarming and tender
+- 活泼 = lively and playful
+- 安静 = calm and serene
+- 复古 = vintage and nostalgic
+
+**背景（多选，默认 蓝天白云）**
+- 蓝天白云（默认） = blue sky with white clouds
+- 星空 = starry night sky
+- 糖果世界 = candy-colored fantasy world
+- 森林 = lush green forest
+- 海边 = seaside with waves
+- 花园 = blooming flower garden
+- 太空 = outer space with planets
+- 雪山 = snowy mountains
+- 城市 = cheerful little town
+- 彩虹 = rainbow in the background
+
+**IMAGE 拼装模板**
+```
+Restyle image 1 into [STYLE fragment]. [MOOD fragments joined by ", "]. [BACKGROUND fragments joined by ", "]. Keep the subject, pose, composition and identity of image 1; preserve the original aspect ratio and full framing, do not crop. Remove the paper texture, photo background and hand-drawn marker strokes — a brand-new polished digital illustration, not a cleanup copy of the original. [COLORIZE CLAUSE if source is B&W/line art/doodle; COLOR-PRESERVE CLAUSE if source is already color] Add a tasteful background, soft lighting and beautifying details. Only the art style changes — the subject stays the same. [USER FREE TEXT] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
+```
+- 黑白来源的 COLORIZE CLAUSE：`Colorize the black-and-white line art into rich, vibrant, cheerful colors. Fill in natural colors for every element (sky, grass, characters, objects). Add a soft colorful background, gentle lighting and shading, and tasteful decorative details. Do not leave any area uncolored or grayscale.`
+- 彩色来源的 COLOR-PRESERVE CLAUSE：`Keep the original color family and palette of image 1 — do not convert it to black and white or grayscale — but fully re-render it as a new polished digital illustration in the target style. Remove the white paper background, photo background, shadows and hand-drawn marker strokes of the original. Enhance the colors to be vivid and harmonious, and add a tasteful background, soft lighting, shading and decorative details. Preserve the original aspect ratio and full framing; do not crop.`
+
+### Stage 2 — ANIMATION panel
+
+Show after the user picks 【2 满意，做动画】. **默认选中：`挥手` + `眨眼` + `彩虹发光` + `魔法粒子`。**
+
+**动作（多选，默认 挥手、眨眼）**
+- 挥手（默认） = the character waves hello
+- 眨眼（默认） = the character blinks
+- 跳跃 = the character jumps up and down playfully
+- 奔跑 = the character runs forward energetically
+- 跳舞 = the character dances rhythmically
+- 转身 = the character turns around playfully
+- 点头 = the character nods cheerfully
+- 大笑 = the character laughs happily
+- 打招呼 = the character greets with a big smile
+- 伸懒腰 = the character stretches lazily
+- 唱歌 = the character sings happily
+- 打滚 = the character rolls around playfully
+- 翻跟头 = the character does a playful somersault
+- 挥动翅膀 = the character flaps its wings
+- 摇尾巴 = the character wags its tail
+- 吃东西 = the character happily eats something
+- 睡觉 = the character falls asleep peacefully
+- 起床 = the character wakes up and stretches
+- 做鬼脸 = the character makes a silly face
+- 拍手 = the character claps hands happily
+
+**场景（多选，默认 彩虹发光）**
+- 彩虹发光（默认） = the rainbow glows softly
+- 云朵飘 = white clouds drift slowly
+- 星星闪 = stars twinkle
+- 泡泡飞 = colorful bubbles float around
+- 花瓣飘 = flower petals flutter down
+- 花草摇 = flowers and grass sway gently
+- 太阳微笑 = the sun smiles brightly
+- 月亮升起 = the moon rises slowly
+- 下雪 = gentle snow falls
+- 下雨 = soft rain falls
+- 落叶飘 = autumn leaves drift down
+- 萤火虫 = fireflies glow and float
+- 海浪拍岸 = gentle waves roll in
+- 烟雾缭绕 = soft mist drifts around
+- 极光 = northern lights shimmer
+
+**特效（多选，默认 魔法粒子）**
+- 魔法粒子（默认） = magical sparkles swirl around
+- 光斑 = soft bokeh lights float
+- 闪光 = twinkling highlights appear
+- 烟雾 = gentle mist drifts
+- 爱心飘 = little hearts float up
+- 星光轨迹 = sparkling star trails
+- 彩色纸屑 = colorful confetti falls
+- 光环 = a soft glowing halo appears
+
+**镜头（多选，默认不选）**
+- 推近 = camera slowly pushes in
+- 拉远 = camera slowly pulls back
+- 环绕 = camera orbits around the subject
+- 平移 = camera pans slowly sideways
+- 轻晃 = subtle handheld sway
+- 俯冲 = gentle camera dive
+- 旋转 = slow camera rotation
+- 定格 = a gentle freeze-frame beat
+
+**ANIMATION 拼装模板**
+```
+Animate image 1 with [ACTION fragments], [SCENE fragments], [FX fragments], [CAMERA fragments]. Make the motion lively, expressive and rich — multiple elements moving naturally, not a simple bob. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. [USER FREE TEXT] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
+```
+
+### 聊天兜底词表（无可点击组件时原样输出）
+
+IMAGE 面板（首轮回复必出）：
+```
+先选风格 / 氛围 / 背景（点选或回复编号，带（默认）的不用改）：
+【风格 · 单选】1 童趣绘本（默认） 2 日系动漫 3 Q版卡通 4 美式卡通 5 皮克斯3D 6 黏土定格 7 水彩手绘 8 漫画风 9 像素风 10 油画风 11 中国水墨 12 低多边形
+【氛围 · 多选】唯美 梦幻 可爱 暖心 清新 节日喜庆 酷炫 神秘 明亮（默认） 柔和 童话 温馨 活泼 安静 复古
+【背景 · 多选】蓝天白云（默认） 星空 糖果世界 森林 海边 花园 太空 雪山 城市 彩虹
+回复「默认」或「生成」= 用预选项开始。
+```
+
+ANIMATION 面板（用户选【2 满意，做动画】后同条回复弹出）：
+```
+先选动画效果（点选或回复编号，带（默认）的不用改）：
+【动作 · 多选】挥手（默认） 眨眼（默认） 跳跃 奔跑 跳舞 转身 点头 大笑 打招呼 伸懒腰 唱歌 打滚 翻跟头 挥动翅膀 摇尾巴 吃东西 睡觉 起床 做鬼脸 拍手
+【场景 · 多选】彩虹发光（默认） 云朵飘 星星闪 泡泡飞 花瓣飘 花草摇 太阳微笑 月亮升起 下雪 下雨 落叶飘 萤火虫 海浪拍岸 烟雾缭绕 极光
+【特效 · 多选】魔法粒子（默认） 光斑 闪光 烟雾 爱心飘 星光轨迹 彩色纸屑 光环
+【镜头 · 多选】推近 拉远 环绕 平移 轻晃 俯冲 旋转 定格
+回复「默认」或直接选 = 用预选项开始。
+```
