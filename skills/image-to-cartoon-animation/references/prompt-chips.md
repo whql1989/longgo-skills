@@ -96,7 +96,9 @@ Restyle image 1 into [STYLE fragment]. [MOOD fragments joined by ", "]. [BACKGRO
 
 Render before every Stage 2 animation call (local light motion, AI performance, modify, regenerate). The full canonical chip definitions and routing rules are embedded in SKILL.md and `references/animation-prompts.md`; this file is a backup.
 
-- **Character action: single-select, 0 or 1, no default.** Leaving it empty keeps the local camera-only route.
+- **Primary action (whole-body): single-select, 0 or 1, no default.** Leaving it empty with no expression/scene/FX keeps the local camera-only route.
+- **Expression / part action: multi-select, max 2, no default.** Stacks on top of the primary action: 挥手、打招呼、拍手、眨眼、点头、大笑、唱歌、做鬼脸、挥动翅膀、摇尾巴.
+- **Conflict table (enforced in the card):** 睡觉 blocks every expression/part action; 吃东西 blocks 唱歌/大笑/做鬼脸; 打滚 and 翻跟头 block 挥手/打招呼/拍手; 挥手/打招呼/拍手 are mutually exclusive; 唱歌 vs 大笑; 下雪 vs 下雨 vs 太阳微笑 vs 月亮升起; 烟雾 vs 烟雾缭绕. The later conflicting pick is rejected with an inline notice.
 - **Scene: multi-select, max 2, no default.**
 - **FX: multi-select, max 2, no default.**
 - **Camera: single-select, 1 required; default `推近`.** Options: 推近 `push_in`, 拉远 `pull_out`, 平移 `pan_left`, 旋转 `rotate`, 轻晃 `shake`, 不运镜 `none`.
@@ -106,13 +108,13 @@ Render before every Stage 2 animation call (local light motion, AI performance, 
 ### AI animation prompt assembly
 
 ```
-Animate image 1 with [ONE ACTION fragment]. [UP TO 2 SCENE fragments]. [UP TO 2 FX fragments]. Make the single main action clear and expressive; supporting elements move naturally without adding any new action. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. [USER FREE TEXT — top priority; do not override the camera, which is baked locally] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
+Animate image 1 with [ONE PRIMARY ACTION fragment]. [UP TO 2 EXPRESSION/PART fragments, worded as secondary accents: "while ..."]. [UP TO 2 SCENE fragments]. [UP TO 2 FX fragments]. Make the single main action clear and expressive; expression/part actions are small secondary accents that must never replace or dilute the main action; supporting elements move naturally without adding any new action. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. [USER FREE TEXT — top priority; do not override the camera, which is baked locally] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
 ```
 
 ## Chip counts
 
 - Image panel: 12 styles + 15 moods + 10 backgrounds = 37 chips (default 3 selected)
-- Animation panel: 20 actions + 15 scenes + 8 FX + 6 camera = 49 chips (only camera 推近 selected by default)
+- Animation panel: 10 primary actions + 10 expression/part actions + 15 scenes + 8 FX + 6 camera = 49 chips (only camera 推近 selected by default), plus the conflict table
 
 ## Fallback rendering
 

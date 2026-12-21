@@ -5,7 +5,7 @@ display_name_en: MagicBrush
 description: "MagicBrush (by LongGo) — Turn any user-provided image — a child's drawing, a black-and-white sketch, a color illustration, a photo or a screenshot — into a colorful cartoon image first, then into a lively animation. This skill should be used when the user uploads/provides an image and asks to convert it to a cartoon/anime/illustration/chibi style, to colorize a black-and-white drawing, or to make an image move/animate/into a video. It orchestrates ImageGen (image-to-image cartoonization) and uses deterministic local camera motion for zero-video-credit clips; VideoGen is called only when a character action, scene motion or FX is selected. Anyone may use it — children and adults alike."
 description_zh: "神笔（龍行出品）——把用户提供的任意图片——小朋友自己画的画、黑白线稿、彩色插画、照片、截图都可以——先转成卡通图（黑白画自动上色，彩色图保留原色并美化），确认满意后再做成会动的动画。适用于『转卡通/动漫/插画/漫画/黏土/手绘风』『给黑白画上色』『把彩色照片/插画转成动漫并动起来』『让图片动起来/生成动画』等场景。技能编排 ImageGen（图生图卡通化+美化）；简单镜头由本地脚本确定性生成、0 视频积分，角色动作/场景/特效才调用 VideoGen。两阶段确认：先出卡通图，用户满意后再选择动画方式。不严格区分用户，小朋友和成人都能用。"
 description_en: "MagicBrush by LongGo — Convert any user-provided image (a child's drawing, black-and-white sketch, color illustration, photo or screenshot) into a colorful cartoon image, confirm it with the user, then animate it. Simple camera motion is rendered locally at zero video credits; VideoGen is used only for character/scene/FX performance. Two-stage gated pipeline: colorize black-and-white sources, preserve colors of color sources, and beautify every image. For kids and adults alike."
-version: 1.9.0
+version: 1.10.0
 author: wanghaoqinglong
 examples_zh: ["上传一张图片，转成卡通图，我确认满意后再做成动画", "上传孩子的画或照片，转成彩色卡通、动漫或绘本风", "上传宠物或风景照，做成 Q 版卡通并生成带特效的动画"]
 examples_en: ["Upload an image, turn it into a cartoon, then animate it after I confirm", "Upload a child's drawing or photo and turn it into a colorful cartoon, anime or storybook style", "Upload a pet or landscape photo, restyle it as chibi, then animate with special effects"]
@@ -19,7 +19,7 @@ agent_created: true
 Turn **any** static image — a **child's own drawing**, a black-and-white sketch, a color illustration, a photo or even a screenshot — into a colorful cartoon, then into a lively animation. **No restriction to black-and-white art: full-color images are welcome too.** The skill does **not** generate media itself — it orchestrates two built-in platform tools:
 
 - **Stage 1 — Cartoonize + beautify**: `ImageGen` (image-to-image) restyles the image into a chosen cartoon style, **adds color if the source is black-and-white or line art**, **keeps the original colors if the source is already color**, and beautifies it (background, lighting, detail).
-- **Stage 2 — Animate (hybrid)**: deterministic local camera motion via `scripts/make_motion.py` costs **0 video credits** and finishes in seconds; `VideoGen` is called **only** when the user selects a character action, scene motion or FX (about 50–100 credits, 1–3 minutes). Camera motion is always applied locally, never left to the video model.
+- **Stage 2 — Animate (hybrid)**: deterministic local camera motion via `scripts/make_motion.py` costs **0 video credits** and finishes in seconds; `VideoGen` is called **only** when the user selects a character action, expression/part action, scene motion or FX (about 50–100 credits, 1–3 minutes). Camera motion is always applied locally, never left to the video model.
 
 Both tools are **deferred tools**: load their schema with `ToolSearch`, then invoke with `DeferExecuteTool`. Never call them by name directly.
 
@@ -31,11 +31,11 @@ Children who cannot type use tappable cards and must not be forced to type. User
 |---|---|---|
 | Two-option gate (after the cartoon image) | `templates/gate-options.html` | Two big buttons: **不满意，重做** / **满意，做动画** |
 | IMAGE panel (Stage 1) | `templates/panel-image.html` | 37 clickable chips (12 styles · 15 moods · 10 backgrounds), defaults pre-selected |
-| ANIMATION panel (Stage 2) | `templates/panel-animation.html` | 49 clickable chips (20 actions single · 15 scenes max 2 · 8 FX max 2 · 6 camera single); camera defaults to 推近; no character action is preselected |
+| ANIMATION panel (Stage 2) | `templates/panel-animation.html` | 49 clickable chips + conflict table (10 primary actions single · 10 expression/part actions max 2 · 15 scenes max 2 · 8 FX max 2 · 6 camera single); camera defaults to 推近; no action is preselected |
 
 Each template's buttons call `sendPrompt(...)`, which sends the user's pick back to you as a normal user message. When you receive a message that starts with 「选好了…」/「选项 1」/「选项 2」, that IS the user's answer — act on it directly, never ask them to confirm again.
 
-**The two chip cards keep their selection state in JS as the SINGLE SOURCE OF TRUTH, show a live 「已选：…」 summary, and send ONLY the chips actually selected.** Every tap updates the state, then repaints that group's chips from the state using the button's `parentElement` — no global `document` or `getRootNode()` queries, which cannot see the widget's sandboxed DOM. The ANIMATION card enforces hard limits in JS: **one character action (or none), at most 2 scenes, at most 2 FX, one camera**. Selecting extra scene/FX is blocked with an inline notice; single-select groups replace the previous choice. The submitted 「选好了…」 text includes the resolved route (`方式=本地轻动效…` or `方式=AI 角色表演…`) and ends with "只使用上面列出的…不要添加未列出的默认…": **honor it literally.** Never add back default chips that are absent from the message, never reinterpret them ("convert 挥手 into window blinking"), and never silently substitute your own recommended set.
+**The two chip cards keep their selection state in JS as the SINGLE SOURCE OF TRUTH, show a live 「已选：…」 summary, and send ONLY the chips actually selected.** Every tap updates the state, then repaints that group's chips from the state using the button's `parentElement` — no global `document` or `getRootNode()` queries, which cannot see the widget's sandboxed DOM. The ANIMATION card enforces hard limits in JS: **one primary whole-body action (or none), at most 2 expression/part actions that may stack on it, at most 2 scenes, at most 2 FX, one camera**. Over-limit picks and conflicting pairs (a built-in conflict table: 睡觉 blocks every expression action, 吃东西 blocks 唱歌/大笑/做鬼脸, 打滚 and 翻跟头 block 挥手/打招呼/拍手, 挥手/打招呼/拍手 are mutually exclusive, 唱歌 vs 大笑, 下雪 vs 下雨 vs 太阳微笑 vs 月亮升起, 烟雾 vs 烟雾缭绕) are blocked with an inline notice; single-select groups replace the previous choice. The submitted 「选好了…」 text includes the resolved route (`方式=本地轻动效…` or `方式=AI 角色表演…`) and ends with "只使用上面列出的…不要添加未列出的默认…": **honor it literally.** Never add back default chips that are absent from the message, never reinterpret them ("convert 挥手 into window blinking"), and never silently substitute your own recommended set.
 
 **Rendering priority — follow in order, stop at the first one that exists in your toolset:**
 
@@ -140,7 +140,7 @@ A reply with only "满意吗？" or a typed question when a card tool exists is 
 
 Run only after the user picks **选项 2：满意，做动画**. In the **same reply** as acknowledging that choice, render `templates/panel-animation.html` via the interactive widget tool. Only the ANIMATION card is shown here — never the IMAGE card.
 
-1. **Disclose both routes in the same reply as the ANIMATION card**: "只选镜头＝本地轻动效，**0 视频积分**，通常几秒完成；选了角色动作、场景或特效＝AI 角色表演，约 **50–100 积分 / 5 秒**，需要 1–3 分钟。" The card enforces: action single (or none), scene max 2, FX max 2, camera single. It sends `选好了动画效果：方式=…；动作=…；场景=…；特效=…；镜头=…` back. If the user types a custom motion description, honor it with top priority and route by whether it requires character/scene performance (AI) or only camera motion (local); never force them back into the card.
+1. **Disclose both routes in the same reply as the ANIMATION card**: "只选镜头＝本地轻动效，**0 视频积分**，通常几秒完成；选了动作、表情、场景或特效＝AI 角色表演，约 **50–100 积分 / 5 秒**，需要 1–3 分钟。" The card enforces: primary action single (or none), expression/part actions max 2 (stackable), scene max 2, FX max 2, camera single, plus a conflict table that blocks contradictory pairs. It sends `选好了动画效果：方式=…；主要动作=…；表情动作=…；场景=…；特效=…；镜头=…` back. If the user types a custom motion description, honor it with top priority and route by whether it requires character/scene performance (AI) or only camera motion (local); never force them back into the card.
 
 2. **Route strictly by the submitted `方式=`** — never override it:
    - `本地轻动效（0 视频积分）` → go to **2L**. Do NOT load or call VideoGen.
@@ -169,7 +169,7 @@ Run only after the user picks **选项 2：满意，做动画**. In the **same r
    Use the compressed `.jpg` as `first_frame`. Never send an oversized frame — VideoGen rejects it.
 2. Load schema: `ToolSearch({ tool_names: ["VideoGen"] })`.
 3. Invoke via `DeferExecuteTool` **once**:
-   - `prompt`: built ONLY from the single selected action, the up-to-2 selected scenes and the up-to-2 selected FX (English fragments from the embedded chip library) + any custom non-camera description + the animation prompt template + child-safety guardrail. **Do NOT put the camera move or any unselected default in the VideoGen prompt** — camera is baked locally in step 5.
+   - `prompt`: built ONLY from the selected primary action (0 or 1), the up-to-2 expression/part actions, the up-to-2 scenes and the up-to-2 FX (English fragments from the embedded chip library) + any custom non-camera description + the animation prompt template + child-safety guardrail. Keep the hierarchy explicit: one dominant whole-body action, expression/part actions as clearly secondary accents. **Do NOT put the camera move or any unselected default in the VideoGen prompt** — camera is baked locally in step 5.
    - `first_frame`: the approved cartoon image, compressed to ≤5 MB if needed.
    - `duration`: `5` by default.
    - `aspect_ratio`: OMIT — inherits frame ratio.
@@ -197,8 +197,9 @@ Call `present_files` with the video. Keep the reply short and upbeat.
 | Stage 1 output ratio | **16:9** (animation-ready) | asks for 9:16 / another ratio / original ratio |
 | Stage 1 gate | **ON — stop and show exactly 2 options (不满意重做 / 满意做动画)** | never skipped |
 | Stage 1 self-check | **INSPECT ONLY — NO auto-retry; 0 extra credits** | user clicks 不满意，重做 |
-| Animation route | **本地轻动效 = 0 视频积分** when no character action / scene / FX is selected; **AI 角色表演 = 50–100 积分 / 5 秒** only when one is selected | user's card choice / custom description |
-| Character action | none; max 1 when AI route is used | names one action |
+| Animation route | **本地轻动效 = 0 视频积分** when no action / expression / scene / FX is selected; **AI 角色表演 = 50–100 积分 / 5 秒** only when one is selected | user's card choice / custom description |
+| Primary action (whole-body) | none; max 1, single-select, when AI route is used | names one action |
+| Expression / part action | none; max 2, stacks on the primary action | names one or two (眨眼、挥手、点头…) |
 | Scene / FX | none; max 2 each, AI route only | names up to 2 scenes / 2 FX |
 | Camera | 推近 (single choice; baked locally, guaranteed for the six listed moves) | 拉远 / 平移 / 旋转 / 轻晃 / 不运镜 |
 | Video duration | 5 s | gives a duration |
@@ -229,7 +230,7 @@ Call `present_files` with the video. Keep the reply short and upbeat.
 - `references/prompt-chips.md` — duplicate backup of the chip library (the full library is embedded at the end of this file — use the embedded one; never print it into chat).
 - `templates/gate-options.html` — two-button gate card (不满意，重做 / 满意，做动画)。Render verbatim via the interactive widget tool.
 - `templates/panel-image.html` — IMAGE chip card (37 chips, image defaults pre-selected)。Render verbatim.
-- `templates/panel-animation.html` — ANIMATION chip card (49 chips; action single, scene/FX max 2, camera single; only camera 推近 preselected)。Render verbatim.
+- `templates/panel-animation.html` — ANIMATION chip card (49 chips + conflict table; primary action single, expression/part actions max 2, scene/FX max 2, camera single; only camera 推近 preselected)。Render verbatim.
 - All three templates call `sendPrompt(...)` on tap — the returned 「选好了…」/「选项 1」/「选项 2」 message is the user's answer.
 - The two chip cards hold selection state in JS as the single source of truth, repaint their chips from that state via `btn.parentElement`, show a live 「已选：…」 summary, enforce selection limits, and send only the actual picks. **Render them verbatim — do not rewrite their `<script>` blocks**; a rewritten/omitted script, or any global-scope DOM query, is what caused picks to be lost.
 
@@ -295,29 +296,31 @@ Restyle image 1 into [STYLE fragment]. [MOOD fragments joined by ", "]. [BACKGRO
 
 ### Stage 2 — ANIMATION panel
 
-Show after the user picks 【2 满意，做动画】. **No character action, scene or FX is preselected; only camera `推近` is preselected.** Leaving the defaults means `方式=本地轻动效（0 视频积分）`. Selecting any character action, scene or FX switches the route to `方式=AI 角色表演`.
+Show after the user picks 【2 满意，做动画】. **No action, scene or FX is preselected; only camera `推近` is preselected.** Leaving the defaults means `方式=本地轻动效（0 视频积分）`. Selecting any action, expression, scene or FX switches the route to `方式=AI 角色表演`.
 
-**角色动作（单选，最多 1 个；不选＝只做本地镜头动效）**
-- 挥手 = the character waves hello
-- 眨眼 = the character blinks
+**主要动作（全身大动作，单选，最多 1 个；不选＝不做角色表演）**
 - 跳跃 = the character jumps up and down playfully
 - 奔跑 = the character runs forward energetically
 - 跳舞 = the character dances rhythmically
 - 转身 = the character turns around playfully
-- 点头 = the character nods cheerfully
-- 大笑 = the character laughs happily
-- 打招呼 = the character greets with a big smile
 - 伸懒腰 = the character stretches lazily
-- 唱歌 = the character sings happily
 - 打滚 = the character rolls around playfully
 - 翻跟头 = the character does a playful somersault
-- 挥动翅膀 = the character flaps its wings
-- 摇尾巴 = the character wags its tail
 - 吃东西 = the character happily eats something
 - 睡觉 = the character falls asleep peacefully
 - 起床 = the character wakes up and stretches
-- 做鬼脸 = the character makes a silly face
+
+**表情 / 局部动作（多选，最多 2 个，可叠加在主要动作上；AI 路线）**
+- 挥手 = the character waves hello
+- 打招呼 = the character greets with a big smile
 - 拍手 = the character claps hands happily
+- 眨眼 = the character blinks
+- 点头 = the character nods cheerfully
+- 大笑 = the character laughs happily
+- 唱歌 = the character sings happily
+- 做鬼脸 = the character makes a silly face
+- 挥动翅膀 = the character flaps its wings
+- 摇尾巴 = the character wags its tail
 
 **场景（多选，最多 2 个；AI 路线）**
 - 彩虹发光 = the rainbow glows softly
@@ -356,9 +359,18 @@ Show after the user picks 【2 满意，做动画】. **No character action, sce
 
 > 环绕、俯冲、定格已从卡片移除：它们不能由本地 2D 脚本保证，也不再让模型假装修正。
 
+**冲突表（卡片内置，后选的冲突词会被直接拦下并提示；此处并列仅供写提示词时判断主次）**
+- 睡觉 ✗ 全部表情/局部动作（挥手、打招呼、拍手、眨眼、点头、大笑、唱歌、做鬼脸、挥动翅膀、摇尾巴）
+- 吃东西 ✗ 唱歌、大笑、做鬼脸
+- 打滚 ✗ 挥手、打招呼、拍手；翻跟头 ✗ 挥手、打招呼、拍手
+- 挥手 ✗ 打招呼 ✗ 拍手（手部动作互斥）
+- 唱歌 ✗ 大笑
+- 下雪 ✗ 下雨；太阳微笑 ✗ 下雨、下雪、月亮升起
+- 烟雾 ✗ 烟雾缭绕
+
 **AI 路线 ANIMATION 拼装模板（仅角色表演；不含镜头）**
 ```
-Animate image 1 with [ONE ACTION fragment]. [UP TO 2 SCENE fragments]. [UP TO 2 FX fragments]. Make the single main action clear and expressive; supporting elements move naturally without adding any new action. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. [USER FREE TEXT — top priority; do not override the camera, which is baked locally] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
+Animate image 1 with [ONE PRIMARY ACTION fragment]. [UP TO 2 EXPRESSION/PART fragments, worded as secondary accents: "while ..."]. [UP TO 2 SCENE fragments]. [UP TO 2 FX fragments]. Make the single main action clear and expressive; expression/part actions are small secondary accents that must never replace or dilute the main action; supporting elements move naturally without adding any new action. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. [USER FREE TEXT — top priority; do not override the camera, which is baked locally] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
 ```
 
 ### 极简文本兜底（仅当环境既无交互卡片组件、也无选项弹窗工具时）
@@ -390,9 +402,9 @@ ANIMATION 面板（点【满意，做动画】后）：
 ```
 想让它怎么动？
 1 本地轻动效：镜头推近，0 视频积分，几秒完成
-2 AI 角色表演：选 1 个动作＋场景/特效各最多 2 个＋1 个镜头，约 50–100 积分 / 5 秒
+2 AI 角色表演：主要动作 1 个（可不选）＋表情/局部动作最多 2 个＋场景/特效各最多 2 个＋1 个镜头，约 50–100 积分 / 5 秒
 回复 1 或 2 就行，不用打字。
 ```
-用户回复 2 时，才给紧凑分组词表（动作单选 / 场景最多 2 / 特效最多 2 / 镜头单选，不标默认动作；镜头为推近、拉远、平移、旋转、轻晃、不运镜）。
+用户回复 2 时，才给紧凑分组词表（主要动作单选 / 表情局部动作最多 2 / 场景最多 2 / 特效最多 2 / 镜头单选，不标默认动作；镜头为推近、拉远、平移、旋转、轻晃、不运镜；互斥组合直接拦下）。
 
 > 正常路径不是这段文字 — 正常路径永远是用 `templates/` 里的卡片模板渲染可点击卡片。这段只在完全没有交互能力时兜底，且同样不许出现 1…50 的编号长列表。

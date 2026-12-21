@@ -172,21 +172,92 @@ click(imageSwitch, 'style', '美式卡通');
 assert.strictEqual(imageSwitch.root.querySelector('#sb-selected').textContent, '已选：风格：美式卡通 ｜ 氛围：明亮 ｜ 背景：蓝天白云');
 assert.strictEqual(imageSwitch.context.sbState.style.length, 1);
 
-const animation = loadCard('panel-animation.html');
-assert.strictEqual(animation.root.querySelector('#an-selected').textContent, '已选：方式：本地轻动效（0 视频积分） ｜ 镜头：推近');
-assert.strictEqual(submit(animation, 'an-go'), '选好了动画效果：方式=本地轻动效（0 视频积分）；动作=无；场景=无；特效=无；镜头=推近。只使用上面列出的效果，不要添加未列出的默认效果。请按「本地轻动效」方式生成动画。');
-assert.strictEqual(animation.root.querySelector('#an-selected').textContent, '已选：方式：本地轻动效（0 视频积分） ｜ 镜头：推近');
+const DEFAULT_SUMMARY = '已选：方式：本地轻动效（0 视频积分） ｜ 镜头：推近';
+const DEFAULT_SENT = '选好了动画效果：方式=本地轻动效（0 视频积分）；主要动作=无；表情动作=无；场景=无；特效=无；镜头=推近。只使用上面列出的效果，不要添加未列出的默认效果。请按「本地轻动效」方式生成动画。';
 
+const animation = loadCard('panel-animation.html');
+assert.strictEqual(animation.root.querySelector('#an-selected').textContent, DEFAULT_SUMMARY);
+assert.strictEqual(submit(animation, 'an-go'), DEFAULT_SENT);
+assert.strictEqual(animation.root.querySelector('#an-selected').textContent, DEFAULT_SUMMARY);
+
+// Primary action stays single-select; emote group stacks on top of it.
+const stack = loadCard('panel-animation.html');
+click(stack, 'action', '跳跃');
+click(stack, 'emote', '挥手');
+click(stack, 'emote', '眨眼');
+assert(stack.context.anState.action.length === 1 && stack.context.anState.emote.length === 2);
+assert(button(stack, 'action', '跳跃').classList.contains('on'));
+assert(button(stack, 'emote', '挥手').classList.contains('on'));
+assert(button(stack, 'emote', '眨眼').classList.contains('on'));
+assert.strictEqual(stack.root.querySelector('#an-selected').textContent, '已选：方式：AI 角色表演（约 50–100 积分 / 5 秒） ｜ 主要动作：跳跃 ｜ 表情动作：挥手、眨眼 ｜ 镜头：推近');
+assert.strictEqual(submit(stack, 'an-go'), '选好了动画效果：方式=AI 角色表演（约 50–100 积分 / 5 秒）；主要动作=跳跃；表情动作=挥手、眨眼；场景=无；特效=无；镜头=推近。只使用上面列出的效果，不要添加未列出的默认效果。请按「AI 角色表演」方式生成动画。');
+
+// Switching the primary action replaces the previous one.
 const actionSingle = loadCard('panel-animation.html');
-click(actionSingle, 'action', '挥手');
-const blink = click(actionSingle, 'action', '眨眼');
-assert(blink.classList.contains('on'));
-assert(!button(actionSingle, 'action', '挥手').classList.contains('on'));
-assert.strictEqual(actionSingle.context.anState.action.length, 1);
-assert.strictEqual(actionSingle.root.querySelector('#an-selected').textContent, '已选：方式：AI 角色表演（约 50–100 积分 / 5 秒） ｜ 动作：眨眼 ｜ 镜头：推近');
-click(actionSingle, 'action', '眨眼');
-assert.strictEqual(actionSingle.context.anState.action.length, 0);
-assert.strictEqual(actionSingle.root.querySelector('#an-selected').textContent, '已选：方式：本地轻动效（0 视频积分） ｜ 镜头：推近');
+click(actionSingle, 'action', '跳跃');
+click(actionSingle, 'action', '奔跑');
+assert.deepStrictEqual(Array.from(actionSingle.context.anState.action), ['奔跑']);
+assert(!button(actionSingle, 'action', '跳跃').classList.contains('on'));
+click(actionSingle, 'action', '奔跑');
+assert.deepStrictEqual(Array.from(actionSingle.context.anState.action), []);
+assert.strictEqual(actionSingle.root.querySelector('#an-selected').textContent, DEFAULT_SUMMARY);
+
+// Emote group allows two, blocks the third.
+const emoteLimit = loadCard('panel-animation.html');
+assert.strictEqual(button(emoteLimit, 'emote', '眨眼').parentElement.dataset.max, '2');
+click(emoteLimit, 'emote', '挥手');
+click(emoteLimit, 'emote', '眨眼');
+const thirdEmote = click(emoteLimit, 'emote', '点头');
+assert(!thirdEmote.classList.contains('on'));
+assert.strictEqual(emoteLimit.context.anState.emote.length, 2);
+assert.strictEqual(emoteLimit.root.querySelector('#an-msg').textContent, '表情动作最多选 2 个，请先取消一个再选。');
+click(emoteLimit, 'emote', '眨眼');
+assert.strictEqual(emoteLimit.root.querySelector('#an-msg').textContent, '');
+click(emoteLimit, 'emote', '点头');
+assert.deepStrictEqual(Array.from(emoteLimit.context.anState.emote), ['挥手', '点头']);
+
+// Conflict table: cross-group (睡觉 vs 大笑), same-group (挥手 vs 打招呼), scene (下雪 vs 下雨).
+const conflict = loadCard('panel-animation.html');
+click(conflict, 'action', '睡觉');
+const laugh = click(conflict, 'emote', '大笑');
+assert(!laugh.classList.contains('on'));
+assert.deepStrictEqual(Array.from(conflict.context.anState.emote), []);
+assert.strictEqual(conflict.root.querySelector('#an-msg').textContent, '「大笑」和已选的「睡觉」冲突，不能同时选，请先取消一个。');
+assert.strictEqual(conflict.root.querySelector('#an-selected').textContent, '已选：方式：AI 角色表演（约 50–100 积分 / 5 秒） ｜ 主要动作：睡觉 ｜ 镜头：推近');
+click(conflict, 'action', '睡觉');
+assert.deepStrictEqual(Array.from(conflict.context.anState.action), []);
+assert.strictEqual(conflict.root.querySelector('#an-msg').textContent, '');
+click(conflict, 'emote', '大笑');
+assert.deepStrictEqual(Array.from(conflict.context.anState.emote), ['大笑']);
+
+const handConflict = loadCard('panel-animation.html');
+click(handConflict, 'emote', '挥手');
+const hello = click(handConflict, 'emote', '打招呼');
+assert(!hello.classList.contains('on'));
+assert.strictEqual(handConflict.root.querySelector('#an-selected').textContent, '已选：方式：AI 角色表演（约 50–100 积分 / 5 秒） ｜ 表情动作：挥手 ｜ 镜头：推近');
+assert.strictEqual(handConflict.root.querySelector('#an-msg').textContent, '「打招呼」和已选的「挥手」冲突，不能同时选，请先取消一个。');
+
+const weatherConflict = loadCard('panel-animation.html');
+click(weatherConflict, 'scene', '下雪');
+const rain = click(weatherConflict, 'scene', '下雨');
+assert(!rain.classList.contains('on'));
+assert.deepStrictEqual(Array.from(weatherConflict.context.anState.scene), ['下雪']);
+assert.strictEqual(weatherConflict.root.querySelector('#an-msg').textContent, '「下雨」和已选的「下雪」冲突，不能同时选，请先取消一个。');
+
+// Same conflict in the reverse order: picking the primary action after an emote.
+const reverseConflict = loadCard('panel-animation.html');
+click(reverseConflict, 'emote', '挥手');
+const sleep = click(reverseConflict, 'action', '睡觉');
+assert(!sleep.classList.contains('on'));
+assert.deepStrictEqual(Array.from(reverseConflict.context.anState.action), []);
+assert.strictEqual(reverseConflict.root.querySelector('#an-msg').textContent, '「睡觉」和已选的「挥手」冲突，不能同时选，请先取消一个。');
+
+// Conflict does not fire inside the replaced single-select group.
+const singleSwap = loadCard('panel-animation.html');
+click(singleSwap, 'action', '吃东西');
+click(singleSwap, 'action', '睡觉');
+assert.deepStrictEqual(Array.from(singleSwap.context.anState.action), ['睡觉']);
+assert.strictEqual(singleSwap.root.querySelector('#an-msg').textContent, '');
 
 const sceneLimit = loadCard('panel-animation.html');
 assert.strictEqual(button(sceneLimit, 'scene', '云朵飘').parentElement.dataset.max, '2');
@@ -227,12 +298,16 @@ const clouds = click(animationPicked, 'scene', '云朵飘');
 const magic = click(animationPicked, 'fx', '魔法粒子');
 const rotate = click(animationPicked, 'camera', '旋转');
 assert(stretch.classList.contains('on') && grass.classList.contains('on') && clouds.classList.contains('on') && magic.classList.contains('on') && rotate.classList.contains('on'));
-assert.strictEqual(animationPicked.root.querySelector('#an-selected').textContent, '已选：方式：AI 角色表演（约 50–100 积分 / 5 秒） ｜ 动作：伸懒腰 ｜ 场景：花草摇、云朵飘 ｜ 特效：魔法粒子 ｜ 镜头：旋转');
-assert.strictEqual(submit(animationPicked, 'an-go'), '选好了动画效果：方式=AI 角色表演（约 50–100 积分 / 5 秒）；动作=伸懒腰；场景=花草摇、云朵飘；特效=魔法粒子；镜头=旋转。只使用上面列出的效果，不要添加未列出的默认效果。请按「AI 角色表演」方式生成动画。');
+assert.strictEqual(animationPicked.root.querySelector('#an-selected').textContent, '已选：方式：AI 角色表演（约 50–100 积分 / 5 秒） ｜ 主要动作：伸懒腰 ｜ 场景：花草摇、云朵飘 ｜ 特效：魔法粒子 ｜ 镜头：旋转');
+assert.strictEqual(submit(animationPicked, 'an-go'), '选好了动画效果：方式=AI 角色表演（约 50–100 积分 / 5 秒）；主要动作=伸懒腰；表情动作=无；场景=花草摇、云朵飘；特效=魔法粒子；镜头=旋转。只使用上面列出的效果，不要添加未列出的默认效果。请按「AI 角色表演」方式生成动画。');
 
 const sceneOnly = loadCard('panel-animation.html');
 click(sceneOnly, 'scene', '星星闪');
 assert.strictEqual(sceneOnly.root.querySelector('#an-selected').textContent, '已选：方式：AI 角色表演（约 50–100 积分 / 5 秒） ｜ 场景：星星闪 ｜ 镜头：推近');
+
+const emoteOnly = loadCard('panel-animation.html');
+click(emoteOnly, 'emote', '眨眼');
+assert.strictEqual(emoteOnly.root.querySelector('#an-selected').textContent, '已选：方式：AI 角色表演（约 50–100 积分 / 5 秒） ｜ 表情动作：眨眼 ｜ 镜头：推近');
 
 console.log(JSON.stringify({
   image_default: 'PASS',
@@ -240,6 +315,10 @@ console.log(JSON.stringify({
   image_single_switch: 'PASS',
   animation_local_default: 'PASS',
   animation_action_single: 'PASS',
+  animation_emote_stack_max2: 'PASS (跳跃 + 挥手/眨眼)',
+  animation_emote_max2_blocked: 'PASS',
+  animation_conflicts: 'PASS (睡觉x大笑 / 挥手x打招呼 / 下雪x下雨)',
+  animation_conflict_single_swap: 'PASS',
   animation_scene_max2: 'PASS',
   animation_fx_max2: 'PASS',
   animation_camera_single: 'PASS',

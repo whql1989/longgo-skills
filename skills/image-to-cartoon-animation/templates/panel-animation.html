@@ -1,32 +1,37 @@
-<h2 class="sr-only">动画方案选择器：主动作单选，场景和特效各最多两个，镜头单选；仅镜头走本地轻动效，角色动作走 AI 视频</h2>
+<h2 class="sr-only">动画方案选择器：主要动作单选，表情和局部动作最多两个，场景和特效各最多两个，镜头单选；仅镜头走本地轻动效，角色动作走 AI 视频</h2>
 <div class="an-wrap">
   <div class="an-head">
     <div class="an-title">让它怎么动起来</div>
-    <div class="an-sub">主动作单选；场景、特效各最多 2 个；镜头单选。只选镜头＝本地轻动效（0 视频积分）；选了角色动作、场景或特效＝AI 角色表演（约 50–100 积分 / 5 秒）。</div>
+    <div class="an-sub">主要动作单选（全身大动作）；表情/局部动作最多 2 个，可叠加在主要动作上；场景、特效各最多 2 个；镜头单选。只选镜头＝本地轻动效（0 视频积分）；选了动作、场景或特效＝AI 角色表演（约 50–100 积分 / 5 秒）。互相冲突的组合会被直接拦下。</div>
   </div>
   <div>
-    <div class="an-label">角色动作 · 单选（不选＝只做本地镜头动效）</div>
+    <div class="an-label">主要动作 · 全身大动作，单选（不选＝只做本地镜头动效）</div>
     <div class="an-row" data-group="action" data-mode="single">
-      <button type="button" class="an-chip" data-val="挥手" onclick="anToggle(this)">挥手</button>
-      <button type="button" class="an-chip" data-val="眨眼" onclick="anToggle(this)">眨眼</button>
       <button type="button" class="an-chip" data-val="跳跃" onclick="anToggle(this)">跳跃</button>
       <button type="button" class="an-chip" data-val="奔跑" onclick="anToggle(this)">奔跑</button>
       <button type="button" class="an-chip" data-val="跳舞" onclick="anToggle(this)">跳舞</button>
       <button type="button" class="an-chip" data-val="转身" onclick="anToggle(this)">转身</button>
-      <button type="button" class="an-chip" data-val="点头" onclick="anToggle(this)">点头</button>
-      <button type="button" class="an-chip" data-val="大笑" onclick="anToggle(this)">大笑</button>
-      <button type="button" class="an-chip" data-val="打招呼" onclick="anToggle(this)">打招呼</button>
       <button type="button" class="an-chip" data-val="伸懒腰" onclick="anToggle(this)">伸懒腰</button>
-      <button type="button" class="an-chip" data-val="唱歌" onclick="anToggle(this)">唱歌</button>
       <button type="button" class="an-chip" data-val="打滚" onclick="anToggle(this)">打滚</button>
       <button type="button" class="an-chip" data-val="翻跟头" onclick="anToggle(this)">翻跟头</button>
-      <button type="button" class="an-chip" data-val="挥动翅膀" onclick="anToggle(this)">挥动翅膀</button>
-      <button type="button" class="an-chip" data-val="摇尾巴" onclick="anToggle(this)">摇尾巴</button>
       <button type="button" class="an-chip" data-val="吃东西" onclick="anToggle(this)">吃东西</button>
       <button type="button" class="an-chip" data-val="睡觉" onclick="anToggle(this)">睡觉</button>
       <button type="button" class="an-chip" data-val="起床" onclick="anToggle(this)">起床</button>
-      <button type="button" class="an-chip" data-val="做鬼脸" onclick="anToggle(this)">做鬼脸</button>
+    </div>
+  </div>
+  <div>
+    <div class="an-label">表情 / 局部动作 · 最多 2 个（可叠加在主要动作上）</div>
+    <div class="an-row" data-group="emote" data-mode="multi" data-max="2">
+      <button type="button" class="an-chip" data-val="挥手" onclick="anToggle(this)">挥手</button>
+      <button type="button" class="an-chip" data-val="打招呼" onclick="anToggle(this)">打招呼</button>
       <button type="button" class="an-chip" data-val="拍手" onclick="anToggle(this)">拍手</button>
+      <button type="button" class="an-chip" data-val="眨眼" onclick="anToggle(this)">眨眼</button>
+      <button type="button" class="an-chip" data-val="点头" onclick="anToggle(this)">点头</button>
+      <button type="button" class="an-chip" data-val="大笑" onclick="anToggle(this)">大笑</button>
+      <button type="button" class="an-chip" data-val="唱歌" onclick="anToggle(this)">唱歌</button>
+      <button type="button" class="an-chip" data-val="做鬼脸" onclick="anToggle(this)">做鬼脸</button>
+      <button type="button" class="an-chip" data-val="挥动翅膀" onclick="anToggle(this)">挥动翅膀</button>
+      <button type="button" class="an-chip" data-val="摇尾巴" onclick="anToggle(this)">摇尾巴</button>
     </div>
   </div>
   <div>
@@ -97,14 +102,41 @@
 .an-hint { font-size: 12px; color: var(--muted-foreground, #656d76); }
 </style>
 <script>
-var anState = { action: [], scene: [], fx: [], camera: ['推近'] };
-var anDefaults = { action: [], scene: [], fx: [], camera: ['推近'] };
-var anGroups = ['action', 'scene', 'fx', 'camera'];
-var anLabels = { action: '动作', scene: '场景', fx: '特效', camera: '镜头' };
-var anLimits = { action: 1, scene: 2, fx: 2, camera: 1 };
-var anSingle = { action: true, scene: false, fx: false, camera: true };
+var anState = { action: [], emote: [], scene: [], fx: [], camera: ['推近'] };
+var anDefaults = { action: [], emote: [], scene: [], fx: [], camera: ['推近'] };
+var anGroups = ['action', 'emote', 'scene', 'fx', 'camera'];
+var anLabels = { action: '主要动作', emote: '表情动作', scene: '场景', fx: '特效', camera: '镜头' };
+var anLimits = { action: 1, emote: 2, scene: 2, fx: 2, camera: 1 };
+var anSingle = { action: true, emote: false, scene: false, fx: false, camera: true };
+/* 冲突表：两个词不能同时出现在同一段 5 秒动画里，后选的会被直接拦下 */
+var anConflictPairs = [
+  ['睡觉', '挥手'], ['睡觉', '打招呼'], ['睡觉', '拍手'], ['睡觉', '眨眼'], ['睡觉', '点头'],
+  ['睡觉', '大笑'], ['睡觉', '唱歌'], ['睡觉', '做鬼脸'], ['睡觉', '挥动翅膀'], ['睡觉', '摇尾巴'],
+  ['吃东西', '唱歌'], ['吃东西', '大笑'], ['吃东西', '做鬼脸'],
+  ['打滚', '挥手'], ['打滚', '打招呼'], ['打滚', '拍手'],
+  ['翻跟头', '挥手'], ['翻跟头', '打招呼'], ['翻跟头', '拍手'],
+  ['挥手', '打招呼'], ['挥手', '拍手'], ['打招呼', '拍手'],
+  ['唱歌', '大笑'],
+  ['下雪', '下雨'], ['太阳微笑', '下雨'], ['太阳微笑', '下雪'], ['太阳微笑', '月亮升起'],
+  ['烟雾', '烟雾缭绕']
+];
+var anConflicts = {};
+anConflictPairs.forEach(function (pair) {
+  anConflicts[pair[0]] = (anConflicts[pair[0]] || []).concat(pair[1]);
+  anConflicts[pair[1]] = (anConflicts[pair[1]] || []).concat(pair[0]);
+});
+function anConflictWith(value, skipGroup) {
+  var hits = [];
+  anGroups.forEach(function (g) {
+    if (g === skipGroup) return;
+    (anState[g] || []).forEach(function (x) {
+      if ((anConflicts[value] || []).indexOf(x) >= 0) hits.push(x);
+    });
+  });
+  return hits;
+}
 function anMode() {
-  return (anState.action.length || anState.scene.length || anState.fx.length) ? 'ai' : 'local';
+  return (anState.action.length || anState.emote.length || anState.scene.length || anState.fx.length) ? 'ai' : 'local';
 }
 function anModeText() {
   return anMode() === 'ai' ? 'AI 角色表演（约 50–100 积分 / 5 秒）' : '本地轻动效（0 视频积分）';
@@ -143,21 +175,22 @@ function anToggle(btn) {
   if (!anState[g]) anState[g] = [];
   var i = anState[g].indexOf(v);
   var notice = '';
-  if (anSingle[g]) {
-    if (i >= 0) {
-      if (g !== 'camera') anState[g] = [];
-    } else {
-      anState[g] = [v];
-    }
-  } else if (i >= 0) {
-    anState[g].splice(i, 1);
-  } else if (anState[g].length >= anLimits[g]) {
-    notice = anLabels[g] + '最多选 ' + anLimits[g] + ' 个，请先取消一个再选。';
+  if (i >= 0) {
+    if (!(anSingle[g] && g === 'camera')) anState[g].splice(i, 1);
   } else {
-    if (btn.dataset.default !== '1') {
-      anState[g] = anState[g].filter(function (x) { return (anDefaults[g] || []).indexOf(x) < 0; });
+    var hits = anConflictWith(v, anSingle[g] ? g : null);
+    if (hits.length) {
+      notice = '「' + v + '」和已选的「' + hits[0] + '」冲突，不能同时选，请先取消一个。';
+    } else if (anSingle[g]) {
+      anState[g] = [v];
+    } else if (anState[g].length >= anLimits[g]) {
+      notice = anLabels[g] + '最多选 ' + anLimits[g] + ' 个，请先取消一个再选。';
+    } else {
+      if (btn.dataset.default !== '1') {
+        anState[g] = anState[g].filter(function (x) { return (anDefaults[g] || []).indexOf(x) < 0; });
+      }
+      anState[g].push(v);
     }
-    anState[g].push(v);
   }
   anPaint(btn);
   anNotice(btn, notice);
