@@ -1,63 +1,101 @@
-# Animation Recipes
+# Animation Routing & Recipes
 
-Motion prompts and parameter notes for Stage 2 (VideoGen first-frame animation). Pick a motion recipe or use the user's custom chat description directly. Custom text has top priority and overrides conflicting preset motion.
+Stage 2 has two routes. The submitted `方式=` from `templates/panel-animation.html` is authoritative.
 
-Append the mandatory child-safety guardrail from `references/child-safety.md` to every prompt generated from this file.
-
-**Aim for lively, expressive, multi-element motion** — not a dull up-and-down bob. Combine character action + scene motion + light camera movement.
-
-## Motion recipes
-
-| Key (trigger words) | 中文 | Motion phrase (English) | Typical use |
+| Route | Trigger | Cost / time | Execution |
 |---|---|---|---|
-| `lively` / 生动 / 活泼 / 默认 | 生动活泼 | The character comes alive with joyful, expressive movements — waving, bouncing, turning and smiling; background elements sway and drift, small sparkles float; a gentle camera push-in | **Default** — full lively motion |
-| `wave` / 挥手 / 眨眼 / 打招呼 | 挥手眨眼 | The character waves hello, blinks, and smiles brightly, with a gentle bouncy idle motion; the scene subtly shimmers | Characters, greetings |
-| `jump` / 跳跃 / 蹦跳 | 跳跃 | The character jumps up and down with playful elastic energy, arms swinging; surrounding elements bounce along | Playful, cute characters |
-| `run` / 奔跑 / 跑 | 奔跑 | The character runs forward energetically, legs moving, scenery scrolling past, a breezy camera follow | Action, journeys |
-| `dance` / 跳舞 / 摇摆 | 跳舞 | The character dances and sways rhythmically, with a bouncy groove; sparkles and musical notes drift around | Celebrations, fun |
-| `magic` / 魔法 / 星星 / 闪光 | 魔法闪光 | Magical sparkles and glowing particles swirl around the subject, soft twinkling light, elements gently glowing | Dreamy, delightful reveals |
-| `scene` / 场景动 / 环境 | 场景动态 | Multiple elements come alive — clouds drift, grass sways, birds fly, rainbow glows; gentle wind and light rays, slow camera pan | Landscapes, rich scenes |
-| `float` / 飘起来 / 漂浮 | 轻轻飘浮 | The subject floats gently upward like a balloon, with a light dreamy drift and soft particles | Whimsical, gentle scenes |
-| `gentle` / 轻微飘动 / 自然 | 自然微动 | Subtle natural motion — hair and clothing sway gently, slight breathing, slow ambient movement, camera slowly pushes in | Calm, natural motion |
-| `portrait` / 人物动 / 眨眼 | 人物动态 | Character blinks, slight head turn, gentle smile, hair flutters, subtle parallax, slow camera dolly-in | Portraits, characters |
-| `wind` / 风吹 / 发丝 | 风吹效果 | Wind blows through hair and clothes, leaves/camera drift, lively but smooth motion, gentle camera pan | Outdoor scenes |
-| `zoom` / 推镜 / 镜头拉近 | 推拉镜头 | Slow cinematic push-in, depth parallax, subtle camera shake for realism, subject stays centered | Dramatic reveals |
-| `orbit` / 环绕 / 旋转 | 环绕镜头 | Smooth orbital camera around the subject, gentle rotation, parallax depth, stable and fluid | Showcasing objects/products |
-| `water` / 水面 / 波光 | 水面波纹 | Gentle water ripples, reflections shimmering, light caustics, slow floating motion | Landscapes, scenes with water |
-| `particles` / 粒子 / 梦幻 | 梦幻粒子 | Floating glowing particles, soft bokeh, magical sparkles, gentle drift, dreamy atmosphere | Fantasy, dreamy scenes |
-| `action` / 动感 / 激烈 | 动感镜头 | Energetic motion, dynamic camera movement, quick-but-smooth transitions, sense of speed | Action, energetic clips |
+| **本地轻动效** | no character action, no scene, no FX; camera only | **0 video credits**, seconds | `scripts/make_motion.py` on the approved image; silent 5 s MP4 |
+| **AI 角色表演** | 1 character action OR any scene/FX | ~50–100 credits / 5 s, 1–3 min | VideoGen once, then bake the selected camera with `scripts/make_motion.py` |
 
-## Prompt template (Stage 2)
+Append the mandatory child-safety guardrail from `references/child-safety.md` to every VideoGen prompt.
+
+## Selection limits (enforced by the card)
+
+| Group | Mode | Limit | Preselected |
+|---|---|---|---|
+| Character action | single | 0 or 1 | none |
+| Scene | multi | max 2 | none |
+| FX | multi | max 2 | none |
+| Camera | single | exactly 1 | 推近 |
+
+Selecting a scene or FX switches the route to AI even when no action is selected. Selecting a second action replaces the first. A third scene/FX is rejected with an inline notice.
+
+## AI motion recipes (single main action)
+
+| Action | Motion phrase (English) |
+|---|---|
+| 挥手 | the character waves hello |
+| 眨眼 | the character blinks |
+| 跳跃 | the character jumps up and down playfully |
+| 奔跑 | the character runs forward energetically |
+| 跳舞 | the character dances rhythmically |
+| 转身 | the character turns around playfully |
+| 点头 | the character nods cheerfully |
+| 大笑 | the character laughs happily |
+| 打招呼 | the character greets with a big smile |
+| 伸懒腰 | the character stretches lazily |
+| 唱歌 | the character sings happily |
+| 打滚 | the character rolls around playfully |
+| 翻跟头 | the character does a playful somersault |
+| 挥动翅膀 | the character flaps its wings |
+| 摇尾巴 | the character wags its tail |
+| 吃东西 | the character happily eats something |
+| 睡觉 | the character falls asleep peacefully |
+| 起床 | the character wakes up and stretches |
+| 做鬼脸 | the character makes a silly face |
+| 拍手 | the character claps hands happily |
+
+Scene and FX fragments are in SKILL.md's embedded chip library. Use at most two of each, exactly as submitted.
+
+## AI prompt template (no camera instruction)
 
 ```
-Animate image 1 with [MOTION PHRASE]. Make the motion lively, expressive and rich — multiple elements moving naturally, not a simple bob. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. [EXTRA USER DETAIL — top priority; override conflicting preset motion] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
+Animate image 1 with [ONE ACTION fragment]. [UP TO 2 SCENE fragments]. [UP TO 2 FX fragments]. Make the single main action clear and expressive; supporting elements move naturally without adding any new action. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. [USER FREE TEXT — top priority; do not override the camera, which is baked locally] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
 ```
 
-Examples:
+Do not write camera phrases such as push-in, pan, rotate or orbit into the VideoGen prompt. Camera is applied after generation by `scripts/make_motion.py`.
 
-- User says "让毛毛虫挥手，彩虹发光":
-  ```
-  Animate image 1 with the character waving hello, bouncing and smiling brightly; the rainbow glows softly and small sparkles float around; clouds drift gently and the camera slowly pushes in. Make the motion lively, expressive and rich — multiple elements moving naturally, not a simple bob. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
-  ```
-- User gives no description (default lively):
-  ```
-  Animate image 1 with the character comes alive with joyful, expressive movements — waving, bouncing, turning and smiling; background elements sway and drift, small sparkles float; a gentle camera push-in. Make the motion lively, expressive and rich — multiple elements moving naturally, not a simple bob. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
-  ```
+Example — 伸懒腰 + 花草摇 + 魔法粒子 + 镜头旋转:
 
-## Parameter notes
+```
+Animate image 1 with the character stretching lazily. Flowers and grass sway gently. Magical sparkles swirl around. Make the single main action clear and expressive; supporting elements move naturally without adding any new action. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
+```
+
+Then run `make_motion.py --camera rotate` on the returned clip.
+
+## Local camera table
+
+| Card chip | Script code | Deterministic effect |
+|---|---|---|
+| 推近 | `push_in` | smooth 12% push-in |
+| 拉远 | `pull_out` | smooth 12% pull-out |
+| 平移 | `pan_left` | horizontal pan within overscan |
+| 旋转 | `rotate` | gentle −3° to +3° roll |
+| 轻晃 | `shake` | subtle deterministic handheld sway |
+| 不运镜 | `none` | no camera movement |
+
+These are 2D transforms, not true 3D camera moves. 环绕, 俯冲 and 定格 are intentionally removed from the card because they cannot be guaranteed by the local renderer.
+
+## Parameter notes — AI route
 
 | Parameter | Rule |
 |---|---|
-| `first_frame` | REQUIRED — the **approved cartoon image** from Stage 1 (or the user's image only if they explicitly asked to keep it as-is). **MUST be ≤5 MB** — ImageGen PNGs are often 6–10 MB; if oversized, compress locally to a ≤1200 px-wide JPEG (ffmpeg `-vf "scale=1200:-1" -q:v 3`) and use the compressed file. Cannot be combined with `reference_images` / `reference_videos` / `reference_audios`. |
-| `prompt` | Describe character action + scene motion + camera + mood. Refer to the frame as "image 1". Do not describe a new subject — the frame defines it. |
-| `duration` | Default 5 s. Only set when the user asks. Longer = more credits. |
-| `aspect_ratio` | OMIT with a first frame — video inherits the approved frame's ratio (normally 16:9 from Stage 1). Only set if the user explicitly requests a different ratio. |
-| `generate_audio` | **OMIT by default** — the default model (`minimax-h3`) produces native audio automatically and rejects explicit audio control. Only set it with a supporting model (`custom-model-happywan` / `custom-model-happywan-prime`) when the user explicitly asks for sound or silence. This is audio control, NOT spoken narration — the platform has no TTS tool. |
-| `resolution` | Omit unless requested. Default is model default. |
+| `first_frame` | REQUIRED — approved cartoon image, **≤5 MB**; compress locally to ≤1200 px JPEG if needed. Cannot be combined with `reference_*`. |
+| `prompt` | One action + up to 2 scenes + up to 2 FX + child-safety guardrail. No camera phrase. Refer to the frame as "image 1". |
+| `duration` | 5 s by default. |
+| `aspect_ratio` | OMIT with first frame. |
+| `generate_audio` | OMIT by default; default model rejects explicit audio control. |
+| `resolution` | Omit unless requested. |
 | `model` | Omit unless the user names one. |
 
-## Cost & timing reminder
+## Parameter notes — local route
 
-VideoGen costs ~50–100 credits per 5 s and takes 1–3 minutes to generate. Always disclose before invoking and tell the user it's running. Generation is one video per call.
+- Input: approved cartoon image; output: 24 fps H.264 MP4, max 1280 px long side, aspect preserved, no audio.
+- 5 s default. No VideoGen call and no first-frame 5 MB limit.
+- If Pillow/FFmpeg is missing, report the failure. Do not silently fall back to paid VideoGen.
 
-**Do not run Stage 2 before Stage 1 is confirmed** (see SKILL.md Step 1.5) — animating a cartoon the user hasn't approved wastes credits.
+## Cost reminder
+
+- Local camera-only clip: **0 video credits**, usually seconds.
+- AI character performance: **~50–100 credits per 5 s**, 1–3 minutes; camera baking afterwards is local and free.
+- Never auto-retry Stage 1 ImageGen or a paid VideoGen call.

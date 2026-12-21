@@ -173,25 +173,77 @@ assert.strictEqual(imageSwitch.root.querySelector('#sb-selected').textContent, '
 assert.strictEqual(imageSwitch.context.sbState.style.length, 1);
 
 const animation = loadCard('panel-animation.html');
-assert.strictEqual(animation.root.querySelector('#an-selected').textContent, '已选：动作：挥手、眨眼 ｜ 场景：彩虹发光 ｜ 特效：魔法粒子');
-assert.strictEqual(submit(animation, 'an-go'), '选好了动画效果：动作=挥手、眨眼；场景=彩虹发光；特效=魔法粒子。只使用上面列出的效果，不要添加未列出的默认效果。请用这些效果生成动画。');
+assert.strictEqual(animation.root.querySelector('#an-selected').textContent, '已选：方式：本地轻动效（0 视频积分） ｜ 镜头：推近');
+assert.strictEqual(submit(animation, 'an-go'), '选好了动画效果：方式=本地轻动效（0 视频积分）；动作=无；场景=无；特效=无；镜头=推近。只使用上面列出的效果，不要添加未列出的默认效果。请按「本地轻动效」方式生成动画。');
+assert.strictEqual(animation.root.querySelector('#an-selected').textContent, '已选：方式：本地轻动效（0 视频积分） ｜ 镜头：推近');
+
+const actionSingle = loadCard('panel-animation.html');
+click(actionSingle, 'action', '挥手');
+const blink = click(actionSingle, 'action', '眨眼');
+assert(blink.classList.contains('on'));
+assert(!button(actionSingle, 'action', '挥手').classList.contains('on'));
+assert.strictEqual(actionSingle.context.anState.action.length, 1);
+assert.strictEqual(actionSingle.root.querySelector('#an-selected').textContent, '已选：方式：AI 角色表演（约 50–100 积分 / 5 秒） ｜ 动作：眨眼 ｜ 镜头：推近');
+click(actionSingle, 'action', '眨眼');
+assert.strictEqual(actionSingle.context.anState.action.length, 0);
+assert.strictEqual(actionSingle.root.querySelector('#an-selected').textContent, '已选：方式：本地轻动效（0 视频积分） ｜ 镜头：推近');
+
+const sceneLimit = loadCard('panel-animation.html');
+assert.strictEqual(button(sceneLimit, 'scene', '云朵飘').parentElement.dataset.max, '2');
+click(sceneLimit, 'scene', '彩虹发光');
+click(sceneLimit, 'scene', '云朵飘');
+assert.deepStrictEqual(Array.from(sceneLimit.context.anState.scene), ['彩虹发光', '云朵飘']);
+const thirdScene = click(sceneLimit, 'scene', '星星闪');
+assert(!thirdScene.classList.contains('on'));
+assert.strictEqual(sceneLimit.context.anState.scene.length, 2);
+assert.strictEqual(sceneLimit.root.querySelector('#an-msg').textContent, '场景最多选 2 个，请先取消一个再选。');
+click(sceneLimit, 'scene', '云朵飘');
+assert.strictEqual(sceneLimit.root.querySelector('#an-msg').textContent, '');
+click(sceneLimit, 'scene', '星星闪');
+assert.deepStrictEqual(Array.from(sceneLimit.context.anState.scene), ['彩虹发光', '星星闪']);
+
+const fxLimit = loadCard('panel-animation.html');
+assert.strictEqual(button(fxLimit, 'fx', '光斑').parentElement.dataset.max, '2');
+click(fxLimit, 'fx', '光斑');
+click(fxLimit, 'fx', '闪光');
+const thirdFx = click(fxLimit, 'fx', '光环');
+assert(!thirdFx.classList.contains('on'));
+assert.strictEqual(fxLimit.context.anState.fx.length, 2);
+assert.strictEqual(fxLimit.root.querySelector('#an-msg').textContent, '特效最多选 2 个，请先取消一个再选。');
+
+const cameraSingle = loadCard('panel-animation.html');
+click(cameraSingle, 'camera', '旋转');
+assert(!button(cameraSingle, 'camera', '推近').classList.contains('on'));
+assert.strictEqual(cameraSingle.context.anState.camera.length, 1);
+assert.deepStrictEqual(Array.from(cameraSingle.context.anState.camera), ['旋转']);
+click(cameraSingle, 'camera', '不运镜');
+assert.deepStrictEqual(Array.from(cameraSingle.context.anState.camera), ['不运镜']);
+assert(!button(cameraSingle, 'camera', '旋转').classList.contains('on'));
 
 const animationPicked = loadCard('panel-animation.html');
 const stretch = click(animationPicked, 'action', '伸懒腰');
 const grass = click(animationPicked, 'scene', '花草摇');
-assert(stretch.classList.contains('on') && grass.classList.contains('on'));
-assert(!button(animationPicked, 'action', '挥手').classList.contains('on'));
-assert(!button(animationPicked, 'action', '眨眼').classList.contains('on'));
-assert(!button(animationPicked, 'scene', '彩虹发光').classList.contains('on'));
-assert.strictEqual(animationPicked.root.querySelector('#an-selected').textContent, '已选：动作：伸懒腰 ｜ 场景：花草摇 ｜ 特效：魔法粒子');
-assert.strictEqual(submit(animationPicked, 'an-go'), '选好了动画效果：动作=伸懒腰；场景=花草摇；特效=魔法粒子。只使用上面列出的效果，不要添加未列出的默认效果。请用这些效果生成动画。');
+const clouds = click(animationPicked, 'scene', '云朵飘');
+const magic = click(animationPicked, 'fx', '魔法粒子');
+const rotate = click(animationPicked, 'camera', '旋转');
+assert(stretch.classList.contains('on') && grass.classList.contains('on') && clouds.classList.contains('on') && magic.classList.contains('on') && rotate.classList.contains('on'));
+assert.strictEqual(animationPicked.root.querySelector('#an-selected').textContent, '已选：方式：AI 角色表演（约 50–100 积分 / 5 秒） ｜ 动作：伸懒腰 ｜ 场景：花草摇、云朵飘 ｜ 特效：魔法粒子 ｜ 镜头：旋转');
+assert.strictEqual(submit(animationPicked, 'an-go'), '选好了动画效果：方式=AI 角色表演（约 50–100 积分 / 5 秒）；动作=伸懒腰；场景=花草摇、云朵飘；特效=魔法粒子；镜头=旋转。只使用上面列出的效果，不要添加未列出的默认效果。请按「AI 角色表演」方式生成动画。');
+
+const sceneOnly = loadCard('panel-animation.html');
+click(sceneOnly, 'scene', '星星闪');
+assert.strictEqual(sceneOnly.root.querySelector('#an-selected').textContent, '已选：方式：AI 角色表演（约 50–100 积分 / 5 秒） ｜ 场景：星星闪 ｜ 镜头：推近');
 
 console.log(JSON.stringify({
   image_default: 'PASS',
   image_custom: 'PASS (Q版卡通 + 童话 + 海边)',
   image_single_switch: 'PASS',
-  animation_default: 'PASS',
-  animation_custom: 'PASS (伸懒腰 + 花草摇)'
+  animation_local_default: 'PASS',
+  animation_action_single: 'PASS',
+  animation_scene_max2: 'PASS',
+  animation_fx_max2: 'PASS',
+  animation_camera_single: 'PASS',
+  animation_ai_custom: 'PASS (伸懒腰 + 花草摇/云朵飘 + 魔法粒子 + 旋转)'
 }));
 """
 

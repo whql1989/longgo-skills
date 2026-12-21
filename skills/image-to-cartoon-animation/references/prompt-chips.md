@@ -90,95 +90,29 @@ Restyle image 1 into [STYLE fragment]. [MOOD fragments joined by ", "]. [BACKGRO
 
 **Any image works — black-and-white or full color.** For B&W / line art / doodle sources use the colorization clause from `references/cartoon-styles.md`; for already-color photos, illustrations, screenshots or colored drawings use the color-preserve + full re-render clause (keep the original color family, remove paper/photo texture, do not desaturate, recompose for the target ratio) instead.
 
-**No passthrough:** never deliver a result that is merely a cleaned copy of the source. If the generated image still looks like the original drawing, regenerate with stronger transformation wording. The default target ratio is 16:9; a ratio difference from the source is intentional and is not a failure.
+**No passthrough:** never deliver a result that is merely a cleaned copy of the source. If the generated image still looks like the original drawing, report it honestly and let the user tap 不满意，重做; never auto-regenerate. The default target ratio is 16:9; a ratio difference from the source is intentional and is not a failure.
 
 ## Stage 2 — ANIMATION panel
 
-Render before every VideoGen call (first animation, different motion, regenerate, modify).
+Render before every Stage 2 animation call (local light motion, AI performance, modify, regenerate). The full canonical chip definitions and routing rules are embedded in SKILL.md and `references/animation-prompts.md`; this file is a backup.
 
-### Action group — multi-select, default: `挥手` + `眨眼`
+- **Character action: single-select, 0 or 1, no default.** Leaving it empty keeps the local camera-only route.
+- **Scene: multi-select, max 2, no default.**
+- **FX: multi-select, max 2, no default.**
+- **Camera: single-select, 1 required; default `推近`.** Options: 推近 `push_in`, 拉远 `pull_out`, 平移 `pan_left`, 旋转 `rotate`, 轻晃 `shake`, 不运镜 `none`.
+- 环绕, 俯冲 and 定格 were removed: local 2D motion cannot guarantee them.
+- Selecting any action, scene or FX switches `方式=` to **AI 角色表演**; camera remains locally baked and is not written into the VideoGen prompt.
 
-| 中文 chip | English fragment |
-|---|---|
-| 挥手 (默认) | the character waves hello |
-| 眨眼 (默认) | the character blinks |
-| 跳跃 | the character jumps up and down playfully |
-| 奔跑 | the character runs forward energetically |
-| 跳舞 | the character dances rhythmically |
-| 转身 | the character turns around playfully |
-| 点头 | the character nods cheerfully |
-| 大笑 | the character laughs happily |
-| 打招呼 | the character greets with a big smile |
-| 伸懒腰 | the character stretches lazily |
-| 唱歌 | the character sings happily |
-| 打滚 | the character rolls around playfully |
-| 翻跟头 | the character does a playful somersault |
-| 挥动翅膀 | the character flaps its wings |
-| 摇尾巴 | the character wags its tail |
-| 吃东西 | the character happily eats something |
-| 睡觉 | the character falls asleep peacefully |
-| 起床 | the character wakes up and stretches |
-| 做鬼脸 | the character makes a silly face |
-| 拍手 | the character claps hands happily |
-
-### Scene group — multi-select
-
-| 中文 chip | English fragment |
-|---|---|
-| 彩虹发光 | the rainbow glows softly |
-| 云朵飘 | white clouds drift slowly |
-| 星星闪 | stars twinkle |
-| 泡泡飞 | colorful bubbles float around |
-| 花瓣飘 | flower petals flutter down |
-| 花草摇 | flowers and grass sway gently |
-| 太阳微笑 | the sun smiles brightly |
-| 月亮升起 | the moon rises slowly |
-| 下雪 | gentle snow falls |
-| 下雨 | soft rain falls |
-| 落叶飘 | autumn leaves drift down |
-| 萤火虫 | fireflies glow and float |
-| 海浪拍岸 | gentle waves roll in |
-| 烟雾缭绕 | soft mist drifts around |
-| 极光 | northern lights shimmer |
-
-### FX group — multi-select
-
-| 中文 chip | English fragment |
-|---|---|
-| 魔法粒子 | magical sparkles swirl around |
-| 光斑 | soft bokeh lights float |
-| 闪光 | twinkling highlights appear |
-| 烟雾 | gentle mist drifts |
-| 爱心飘 | little hearts float up |
-| 星光轨迹 | sparkling star trails |
-| 彩色纸屑 | colorful confetti falls |
-| 光环 | a soft glowing halo appears |
-
-### Camera group — multi-select
-
-| 中文 chip | English fragment |
-|---|---|
-| 推近 | camera slowly pushes in |
-| 拉远 | camera slowly pulls back |
-| 环绕 | camera orbits around the subject |
-| 平移 | camera pans slowly sideways |
-| 轻晃 | subtle handheld sway |
-| 俯冲 | gentle camera dive |
-| 旋转 | slow camera rotation |
-| 定格 | a gentle freeze-frame beat |
-
-**Animation panel default selection:** `挥手` + `眨眼` (action) + `彩虹发光` (scene) + `魔法粒子` (FX).
-
-### Animation panel prompt assembly
+### AI animation prompt assembly
 
 ```
-Animate image 1 with [ACTION fragments], [SCENE fragments], [FX fragments], [CAMERA fragments]. Make the motion lively, expressive and rich — multiple elements moving naturally, not a simple bob. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. [USER FREE TEXT — top priority; override conflicting preset motion] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
+Animate image 1 with [ONE ACTION fragment]. [UP TO 2 SCENE fragments]. [UP TO 2 FX fragments]. Make the single main action clear and expressive; supporting elements move naturally without adding any new action. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. [USER FREE TEXT — top priority; do not override the camera, which is baked locally] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
 ```
 
 ## Chip counts
 
 - Image panel: 12 styles + 15 moods + 10 backgrounds = 37 chips (default 3 selected)
-- Animation panel: 20 actions + 15 scenes + 8 FX + 8 camera = 51 chips (default 4 selected)
+- Animation panel: 20 actions + 15 scenes + 8 FX + 6 camera = 49 chips (only camera 推近 selected by default)
 
 ## Fallback rendering
 
