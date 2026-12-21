@@ -78,33 +78,8 @@
 </style>
 <script>
 var sbState = { style: ['童趣绘本'], mood: ['明亮'], background: ['蓝天白云'] };
+var sbDefaults = { style: ['童趣绘本'], mood: ['明亮'], background: ['蓝天白云'] };
 var sbGroups = ['style', 'mood', 'background'];
-function sbRoot(btn) {
-  try { var r = btn.getRootNode(); if (r && r.querySelectorAll) return r; } catch (e) {}
-  return null;
-}
-function sbDomPicked(root, g) {
-  if (!root) return [];
-  var nodes = root.querySelectorAll('[data-group="' + g + '"] .sb-chip.on');
-  return Array.prototype.map.call(nodes, function (c) { return c.dataset.val; });
-}
-function sbSyncInitial(btn) {
-  var root = sbRoot(btn);
-  if (!root) return;
-  sbGroups.forEach(function (g) {
-    var picked = sbDomPicked(root, g);
-    if (picked.length) sbState[g] = picked;
-  });
-}
-function sbClearDefaults(btn, root) {
-  if (btn.dataset.default === '1' || !root) return;
-  var g = btn.dataset.group;
-  root.querySelectorAll('[data-group="' + g + '"] .sb-chip[data-default="1"].on').forEach(function (c) {
-    c.classList.remove('on');
-    var i = (sbState[g] || []).indexOf(c.dataset.val);
-    if (i >= 0) sbState[g].splice(i, 1);
-  });
-}
 function sbSummary() {
   var labels = { style: '风格', mood: '氛围', background: '背景' };
   var parts = [];
@@ -113,45 +88,43 @@ function sbSummary() {
   });
   return parts.length ? parts.join(' ｜ ') : '还没选任何提示词';
 }
-function sbRender(root) {
-  var el = root ? root.querySelector('#sb-selected') : null;
-  if (!el) { try { el = document.getElementById('sb-selected'); } catch (e) {} }
+function sbPaint(btn) {
+  var row = btn.parentElement;
+  if (!row || !row.querySelectorAll) return;
+  var g = btn.dataset.group, picked = sbState[g] || [];
+  row.querySelectorAll('.sb-chip').forEach(function (c) {
+    if (picked.indexOf(c.dataset.val) >= 0) c.classList.add('on');
+    else c.classList.remove('on');
+  });
+  var wrap = row.parentElement;
+  var el = wrap && wrap.querySelector ? wrap.querySelector('#sb-selected') : null;
   if (el) el.textContent = '已选：' + sbSummary();
 }
 function sbToggle(btn) {
-  if (!btn.dataset.sbReady) { sbSyncInitial(btn); btn.dataset.sbReady = '1'; }
-  var root = sbRoot(btn);
   var row = btn.parentElement;
   var g = btn.dataset.group, v = btn.dataset.val;
+  if (!sbState[g]) sbState[g] = [];
   if (row && row.dataset.mode === 'single') {
-    if (root) {
-      root.querySelectorAll('[data-group="' + g + '"] .sb-chip.on').forEach(function (c) { c.classList.remove('on'); });
-    } else if (row) {
-      row.querySelectorAll('.sb-chip.on').forEach(function (c) { c.classList.remove('on'); });
-    }
-    btn.classList.add('on');
     sbState[g] = [v];
   } else {
-    var turningOn = !btn.classList.contains('on');
-    if (turningOn) sbClearDefaults(btn, root);
-    btn.classList.toggle('on');
-    if (!sbState[g]) sbState[g] = [];
     var i = sbState[g].indexOf(v);
-    if (btn.classList.contains('on')) { if (i < 0) sbState[g].push(v); }
-    else if (i >= 0) sbState[g].splice(i, 1);
+    if (i < 0) {
+      if (btn.dataset.default !== '1') {
+        sbState[g] = sbState[g].filter(function (x) { return (sbDefaults[g] || []).indexOf(x) < 0; });
+      }
+      sbState[g].push(v);
+    } else {
+      sbState[g].splice(i, 1);
+    }
   }
-  sbRender(root);
+  sbPaint(btn);
 }
 function sbSubmit(btn) {
-  var root = sbRoot(btn);
-  var empty = sbGroups.every(function (g) { return !sbState[g] || !sbState[g].length; });
-  if (empty && root) {
-    sbGroups.forEach(function (g) { var p = sbDomPicked(root, g); if (p.length) sbState[g] = p; });
-  }
+  sbPaint(btn);
   var labels = { style: '风格', mood: '氛围', background: '背景' };
   var parts = [];
   sbGroups.forEach(function (g) {
-    var picked = sbState[g] && sbState[g].length ? sbState[g].join('、') : ({ style: '童趣绘本', mood: '明亮', background: '蓝天白云' })[g];
+    var picked = sbState[g] && sbState[g].length ? sbState[g].join('、') : sbDefaults[g].join('、');
     parts.push(labels[g] + '=' + picked);
   });
   var text = '选好了图片提示词：' + parts.join('；')

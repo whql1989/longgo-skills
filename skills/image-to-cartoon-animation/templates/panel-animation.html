@@ -97,33 +97,8 @@
 </style>
 <script>
 var anState = { action: ['挥手', '眨眼'], scene: ['彩虹发光'], fx: ['魔法粒子'], camera: [] };
+var anDefaults = { action: ['挥手', '眨眼'], scene: ['彩虹发光'], fx: ['魔法粒子'], camera: [] };
 var anGroups = ['action', 'scene', 'fx', 'camera'];
-function anRoot(btn) {
-  try { var r = btn.getRootNode(); if (r && r.querySelectorAll) return r; } catch (e) {}
-  return null;
-}
-function anDomPicked(root, g) {
-  if (!root) return [];
-  var nodes = root.querySelectorAll('[data-group="' + g + '"] .an-chip.on');
-  return Array.prototype.map.call(nodes, function (c) { return c.dataset.val; });
-}
-function anSyncInitial(btn) {
-  var root = anRoot(btn);
-  if (!root) return;
-  anGroups.forEach(function (g) {
-    var picked = anDomPicked(root, g);
-    if (picked.length) anState[g] = picked;
-  });
-}
-function anClearDefaults(btn, root) {
-  if (btn.dataset.default === '1' || !root) return;
-  var g = btn.dataset.group;
-  root.querySelectorAll('[data-group="' + g + '"] .an-chip[data-default="1"].on').forEach(function (c) {
-    c.classList.remove('on');
-    var i = (anState[g] || []).indexOf(c.dataset.val);
-    if (i >= 0) anState[g].splice(i, 1);
-  });
-}
 function anSummary() {
   var labels = { action: '动作', scene: '场景', fx: '特效', camera: '镜头' };
   var parts = [];
@@ -132,30 +107,34 @@ function anSummary() {
   });
   return parts.length ? parts.join(' ｜ ') : '还没选任何效果';
 }
-function anRender(root) {
-  var el = root ? root.querySelector('#an-selected') : null;
-  if (!el) { try { el = document.getElementById('an-selected'); } catch (e) {} }
+function anPaint(btn) {
+  var row = btn.parentElement;
+  if (!row || !row.querySelectorAll) return;
+  var g = btn.dataset.group, picked = anState[g] || [];
+  row.querySelectorAll('.an-chip').forEach(function (c) {
+    if (picked.indexOf(c.dataset.val) >= 0) c.classList.add('on');
+    else c.classList.remove('on');
+  });
+  var wrap = row.parentElement;
+  var el = wrap && wrap.querySelector ? wrap.querySelector('#an-selected') : null;
   if (el) el.textContent = '已选：' + anSummary();
 }
 function anToggle(btn) {
-  if (!btn.dataset.anReady) { anSyncInitial(btn); btn.dataset.anReady = '1'; }
-  var root = anRoot(btn);
-  var turningOn = !btn.classList.contains('on');
-  if (turningOn) anClearDefaults(btn, root);
-  btn.classList.toggle('on');
   var g = btn.dataset.group, v = btn.dataset.val;
   if (!anState[g]) anState[g] = [];
   var i = anState[g].indexOf(v);
-  if (btn.classList.contains('on')) { if (i < 0) anState[g].push(v); }
-  else if (i >= 0) anState[g].splice(i, 1);
-  anRender(root);
+  if (i < 0) {
+    if (btn.dataset.default !== '1') {
+      anState[g] = anState[g].filter(function (x) { return (anDefaults[g] || []).indexOf(x) < 0; });
+    }
+    anState[g].push(v);
+  } else {
+    anState[g].splice(i, 1);
+  }
+  anPaint(btn);
 }
 function anSubmit(btn) {
-  var root = anRoot(btn);
-  var empty = anGroups.every(function (g) { return !anState[g] || !anState[g].length; });
-  if (empty && root) {
-    anGroups.forEach(function (g) { var p = anDomPicked(root, g); if (p.length) anState[g] = p; });
-  }
+  anPaint(btn);
   var parts = [];
   var labels = { action: '动作', scene: '场景', fx: '特效', camera: '镜头' };
   anGroups.forEach(function (g) {
