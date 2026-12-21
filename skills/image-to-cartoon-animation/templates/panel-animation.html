@@ -2,13 +2,13 @@
 <div class="an-wrap">
   <div class="an-head">
     <div class="an-title">让它怎么动起来</div>
-    <div class="an-sub">都是多选，点得越多越热闹。带（默认）的已经选好，直接点生成也行。</div>
+    <div class="an-sub">都是多选，点得越多越热闹。带（默认）的已经选好，直接点生成也行；点自己想要的会自动替换推荐。</div>
   </div>
   <div>
     <div class="an-label">动作 · 可多选</div>
     <div class="an-row" data-group="action" data-mode="multi">
-      <button type="button" class="an-chip on" data-val="挥手" onclick="anToggle(this)">挥手（默认）</button>
-      <button type="button" class="an-chip on" data-val="眨眼" onclick="anToggle(this)">眨眼（默认）</button>
+      <button type="button" class="an-chip on" data-default="1" data-val="挥手" onclick="anToggle(this)">挥手（默认）</button>
+      <button type="button" class="an-chip on" data-default="1" data-val="眨眼" onclick="anToggle(this)">眨眼（默认）</button>
       <button type="button" class="an-chip" data-val="跳跃" onclick="anToggle(this)">跳跃</button>
       <button type="button" class="an-chip" data-val="奔跑" onclick="anToggle(this)">奔跑</button>
       <button type="button" class="an-chip" data-val="跳舞" onclick="anToggle(this)">跳舞</button>
@@ -32,7 +32,7 @@
   <div>
     <div class="an-label">场景 · 可多选</div>
     <div class="an-row" data-group="scene" data-mode="multi">
-      <button type="button" class="an-chip on" data-val="彩虹发光" onclick="anToggle(this)">彩虹发光（默认）</button>
+      <button type="button" class="an-chip on" data-default="1" data-val="彩虹发光" onclick="anToggle(this)">彩虹发光（默认）</button>
       <button type="button" class="an-chip" data-val="云朵飘" onclick="anToggle(this)">云朵飘</button>
       <button type="button" class="an-chip" data-val="星星闪" onclick="anToggle(this)">星星闪</button>
       <button type="button" class="an-chip" data-val="泡泡飞" onclick="anToggle(this)">泡泡飞</button>
@@ -52,7 +52,7 @@
   <div>
     <div class="an-label">特效 · 可多选</div>
     <div class="an-row" data-group="fx" data-mode="multi">
-      <button type="button" class="an-chip on" data-val="魔法粒子" onclick="anToggle(this)">魔法粒子（默认）</button>
+      <button type="button" class="an-chip on" data-default="1" data-val="魔法粒子" onclick="anToggle(this)">魔法粒子（默认）</button>
       <button type="button" class="an-chip" data-val="光斑" onclick="anToggle(this)">光斑</button>
       <button type="button" class="an-chip" data-val="闪光" onclick="anToggle(this)">闪光</button>
       <button type="button" class="an-chip" data-val="烟雾" onclick="anToggle(this)">烟雾</button>
@@ -75,8 +75,9 @@
       <button type="button" class="an-chip" data-val="定格" onclick="anToggle(this)">定格</button>
     </div>
   </div>
+  <div class="an-selected" id="an-selected">已选：动作：挥手、眨眼 ｜ 场景：彩虹发光 ｜ 特效：魔法粒子</div>
   <div class="an-foot">
-    <button type="button" class="an-go" onclick="anSubmit()">用这些效果生成动画 ↗</button>
+    <button type="button" class="an-go" onclick="anSubmit(this)">用这些效果生成动画 ↗</button>
     <span class="an-hint">点选即选好，再点生成；想自己写，也可以直接在对话里描述</span>
   </div>
 </div>
@@ -89,25 +90,79 @@
 .an-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .an-chip { font-family: inherit; font-size: 12.5px; line-height: 1.5; padding: 5px 12px; border-radius: 999px; border: 0.5px solid var(--border, #d0d7de); background: var(--card, #ffffff); color: var(--foreground, #1f2328); cursor: pointer; }
 .an-chip.on { background: var(--status-info-surface, #e8f3ff); border-color: var(--status-info, #1f6feb); color: var(--status-info, #1f6feb); }
+.an-selected { font-size: 12px; color: var(--status-info, #1f6feb); background: var(--status-info-surface, #e8f3ff); border-radius: 8px; padding: 6px 10px; }
 .an-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .an-go { font-family: inherit; font-size: 13.5px; font-weight: 500; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--status-info, #1f6feb); background: var(--status-info-surface, #e8f3ff); color: var(--status-info, #1f6feb); cursor: pointer; }
 .an-hint { font-size: 12px; color: var(--muted-foreground, #656d76); }
 </style>
 <script>
-function anToggle(btn) {
-  btn.classList.toggle('on');
+var anState = { action: ['挥手', '眨眼'], scene: ['彩虹发光'], fx: ['魔法粒子'], camera: [] };
+var anGroups = ['action', 'scene', 'fx', 'camera'];
+function anRoot(btn) {
+  try { var r = btn.getRootNode(); if (r && r.querySelectorAll) return r; } catch (e) {}
+  return null;
 }
-function anPicked(group) {
-  return Array.prototype.map.call(document.querySelectorAll('[data-group="' + group + '"] .an-chip.on'), function (c) { return c.dataset.val; });
+function anDomPicked(root, g) {
+  if (!root) return [];
+  var nodes = root.querySelectorAll('[data-group="' + g + '"] .an-chip.on');
+  return Array.prototype.map.call(nodes, function (c) { return c.dataset.val; });
 }
-function anSubmit() {
-  var a = anPicked('action'), s = anPicked('scene'), fx = anPicked('fx'), cam = anPicked('camera');
+function anSyncInitial(btn) {
+  var root = anRoot(btn);
+  if (!root) return;
+  anGroups.forEach(function (g) {
+    var picked = anDomPicked(root, g);
+    if (picked.length) anState[g] = picked;
+  });
+}
+function anClearDefaults(btn, root) {
+  if (btn.dataset.default === '1' || !root) return;
+  var g = btn.dataset.group;
+  root.querySelectorAll('[data-group="' + g + '"] .an-chip[data-default="1"].on').forEach(function (c) {
+    c.classList.remove('on');
+    var i = (anState[g] || []).indexOf(c.dataset.val);
+    if (i >= 0) anState[g].splice(i, 1);
+  });
+}
+function anSummary() {
+  var labels = { action: '动作', scene: '场景', fx: '特效', camera: '镜头' };
   var parts = [];
-  if (a.length) parts.push('动作=' + a.join('、'));
-  if (s.length) parts.push('场景=' + s.join('、'));
-  if (fx.length) parts.push('特效=' + fx.join('、'));
-  if (cam.length) parts.push('镜头=' + cam.join('、'));
-  var text = '选好了动画效果：' + (parts.length ? parts.join('；') : '动作=挥手、眨眼；场景=彩虹发光；特效=魔法粒子') + '。请用这些效果生成动画。';
+  anGroups.forEach(function (g) {
+    if (anState[g] && anState[g].length) parts.push(labels[g] + '：' + anState[g].join('、'));
+  });
+  return parts.length ? parts.join(' ｜ ') : '还没选任何效果';
+}
+function anRender(root) {
+  var el = root ? root.querySelector('#an-selected') : null;
+  if (!el) { try { el = document.getElementById('an-selected'); } catch (e) {} }
+  if (el) el.textContent = '已选：' + anSummary();
+}
+function anToggle(btn) {
+  if (!btn.dataset.anReady) { anSyncInitial(btn); btn.dataset.anReady = '1'; }
+  var root = anRoot(btn);
+  var turningOn = !btn.classList.contains('on');
+  if (turningOn) anClearDefaults(btn, root);
+  btn.classList.toggle('on');
+  var g = btn.dataset.group, v = btn.dataset.val;
+  if (!anState[g]) anState[g] = [];
+  var i = anState[g].indexOf(v);
+  if (btn.classList.contains('on')) { if (i < 0) anState[g].push(v); }
+  else if (i >= 0) anState[g].splice(i, 1);
+  anRender(root);
+}
+function anSubmit(btn) {
+  var root = anRoot(btn);
+  var empty = anGroups.every(function (g) { return !anState[g] || !anState[g].length; });
+  if (empty && root) {
+    anGroups.forEach(function (g) { var p = anDomPicked(root, g); if (p.length) anState[g] = p; });
+  }
+  var parts = [];
+  var labels = { action: '动作', scene: '场景', fx: '特效', camera: '镜头' };
+  anGroups.forEach(function (g) {
+    if (anState[g] && anState[g].length) parts.push(labels[g] + '=' + anState[g].join('、'));
+  });
+  var text = '选好了动画效果：' + (parts.length ? parts.join('；') : '未指定，用推荐效果')
+    + '。只使用上面列出的效果，不要添加未列出的默认效果。请用这些效果生成动画。';
   if (typeof sendPrompt === 'function') { sendPrompt(text); }
 }
 </script>

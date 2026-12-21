@@ -2,12 +2,12 @@
 <div class="sb-wrap">
   <div class="sb-head">
     <div class="sb-title">先选风格 / 氛围 / 背景</div>
-    <div class="sb-sub">风格选一个，氛围和背景可多选。带（默认）的已经选好，直接点生成也行。</div>
+    <div class="sb-sub">风格选一个，氛围和背景可多选。带（默认）的已经选好，直接点生成也行；点自己想要的会自动替换推荐。</div>
   </div>
   <div>
     <div class="sb-label">风格 · 选一个</div>
     <div class="sb-row" data-group="style" data-mode="single">
-      <button type="button" class="sb-chip on" data-val="童趣绘本" onclick="sbToggle(this)">童趣绘本（默认）</button>
+      <button type="button" class="sb-chip on" data-default="1" data-val="童趣绘本" onclick="sbToggle(this)">童趣绘本（默认）</button>
       <button type="button" class="sb-chip" data-val="日系动漫" onclick="sbToggle(this)">日系动漫</button>
       <button type="button" class="sb-chip" data-val="Q版卡通" onclick="sbToggle(this)">Q版卡通</button>
       <button type="button" class="sb-chip" data-val="美式卡通" onclick="sbToggle(this)">美式卡通</button>
@@ -32,7 +32,7 @@
       <button type="button" class="sb-chip" data-val="节日喜庆" onclick="sbToggle(this)">节日喜庆</button>
       <button type="button" class="sb-chip" data-val="酷炫" onclick="sbToggle(this)">酷炫</button>
       <button type="button" class="sb-chip" data-val="神秘" onclick="sbToggle(this)">神秘</button>
-      <button type="button" class="sb-chip on" data-val="明亮" onclick="sbToggle(this)">明亮（默认）</button>
+      <button type="button" class="sb-chip on" data-default="1" data-val="明亮" onclick="sbToggle(this)">明亮（默认）</button>
       <button type="button" class="sb-chip" data-val="柔和" onclick="sbToggle(this)">柔和</button>
       <button type="button" class="sb-chip" data-val="童话" onclick="sbToggle(this)">童话</button>
       <button type="button" class="sb-chip" data-val="温馨" onclick="sbToggle(this)">温馨</button>
@@ -44,7 +44,7 @@
   <div>
     <div class="sb-label">背景 · 可多选</div>
     <div class="sb-row" data-group="background" data-mode="multi">
-      <button type="button" class="sb-chip on" data-val="蓝天白云" onclick="sbToggle(this)">蓝天白云（默认）</button>
+      <button type="button" class="sb-chip on" data-default="1" data-val="蓝天白云" onclick="sbToggle(this)">蓝天白云（默认）</button>
       <button type="button" class="sb-chip" data-val="星空" onclick="sbToggle(this)">星空</button>
       <button type="button" class="sb-chip" data-val="糖果世界" onclick="sbToggle(this)">糖果世界</button>
       <button type="button" class="sb-chip" data-val="森林" onclick="sbToggle(this)">森林</button>
@@ -56,8 +56,9 @@
       <button type="button" class="sb-chip" data-val="彩虹" onclick="sbToggle(this)">彩虹</button>
     </div>
   </div>
+  <div class="sb-selected" id="sb-selected">已选：风格：童趣绘本 ｜ 氛围：明亮 ｜ 背景：蓝天白云</div>
   <div class="sb-foot">
-    <button type="button" class="sb-go" onclick="sbSubmit()">用这组提示词生成卡通图 ↗</button>
+    <button type="button" class="sb-go" onclick="sbSubmit(this)">用这组提示词生成卡通图 ↗</button>
     <span class="sb-hint">点选即选好，再点生成；想自己写，也可以直接在对话里描述</span>
   </div>
 </div>
@@ -70,29 +71,91 @@
 .sb-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .sb-chip { font-family: inherit; font-size: 12.5px; line-height: 1.5; padding: 5px 12px; border-radius: 999px; border: 0.5px solid var(--border, #d0d7de); background: var(--card, #ffffff); color: var(--foreground, #1f2328); cursor: pointer; }
 .sb-chip.on { background: var(--status-info-surface, #e8f3ff); border-color: var(--status-info, #1f6feb); color: var(--status-info, #1f6feb); }
+.sb-selected { font-size: 12px; color: var(--status-info, #1f6feb); background: var(--status-info-surface, #e8f3ff); border-radius: 8px; padding: 6px 10px; }
 .sb-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .sb-go { font-family: inherit; font-size: 13.5px; font-weight: 500; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--status-info, #1f6feb); background: var(--status-info-surface, #e8f3ff); color: var(--status-info, #1f6feb); cursor: pointer; }
 .sb-hint { font-size: 12px; color: var(--muted-foreground, #656d76); }
 </style>
 <script>
+var sbState = { style: ['童趣绘本'], mood: ['明亮'], background: ['蓝天白云'] };
+var sbGroups = ['style', 'mood', 'background'];
+function sbRoot(btn) {
+  try { var r = btn.getRootNode(); if (r && r.querySelectorAll) return r; } catch (e) {}
+  return null;
+}
+function sbDomPicked(root, g) {
+  if (!root) return [];
+  var nodes = root.querySelectorAll('[data-group="' + g + '"] .sb-chip.on');
+  return Array.prototype.map.call(nodes, function (c) { return c.dataset.val; });
+}
+function sbSyncInitial(btn) {
+  var root = sbRoot(btn);
+  if (!root) return;
+  sbGroups.forEach(function (g) {
+    var picked = sbDomPicked(root, g);
+    if (picked.length) sbState[g] = picked;
+  });
+}
+function sbClearDefaults(btn, root) {
+  if (btn.dataset.default === '1' || !root) return;
+  var g = btn.dataset.group;
+  root.querySelectorAll('[data-group="' + g + '"] .sb-chip[data-default="1"].on').forEach(function (c) {
+    c.classList.remove('on');
+    var i = (sbState[g] || []).indexOf(c.dataset.val);
+    if (i >= 0) sbState[g].splice(i, 1);
+  });
+}
+function sbSummary() {
+  var labels = { style: '风格', mood: '氛围', background: '背景' };
+  var parts = [];
+  sbGroups.forEach(function (g) {
+    if (sbState[g] && sbState[g].length) parts.push(labels[g] + '：' + sbState[g].join('、'));
+  });
+  return parts.length ? parts.join(' ｜ ') : '还没选任何提示词';
+}
+function sbRender(root) {
+  var el = root ? root.querySelector('#sb-selected') : null;
+  if (!el) { try { el = document.getElementById('sb-selected'); } catch (e) {} }
+  if (el) el.textContent = '已选：' + sbSummary();
+}
 function sbToggle(btn) {
+  if (!btn.dataset.sbReady) { sbSyncInitial(btn); btn.dataset.sbReady = '1'; }
+  var root = sbRoot(btn);
   var row = btn.parentElement;
-  if (row.dataset.mode === 'single') {
-    row.querySelectorAll('.sb-chip').forEach(function (c) { c.classList.remove('on'); });
+  var g = btn.dataset.group, v = btn.dataset.val;
+  if (row && row.dataset.mode === 'single') {
+    if (root) {
+      root.querySelectorAll('[data-group="' + g + '"] .sb-chip.on').forEach(function (c) { c.classList.remove('on'); });
+    } else if (row) {
+      row.querySelectorAll('.sb-chip.on').forEach(function (c) { c.classList.remove('on'); });
+    }
     btn.classList.add('on');
+    sbState[g] = [v];
   } else {
+    var turningOn = !btn.classList.contains('on');
+    if (turningOn) sbClearDefaults(btn, root);
     btn.classList.toggle('on');
+    if (!sbState[g]) sbState[g] = [];
+    var i = sbState[g].indexOf(v);
+    if (btn.classList.contains('on')) { if (i < 0) sbState[g].push(v); }
+    else if (i >= 0) sbState[g].splice(i, 1);
   }
+  sbRender(root);
 }
-function sbPicked(group) {
-  return Array.prototype.map.call(document.querySelectorAll('[data-group="' + group + '"] .sb-chip.on'), function (c) { return c.dataset.val; });
-}
-function sbSubmit() {
-  var style = sbPicked('style'), mood = sbPicked('mood'), bg = sbPicked('background');
-  var text = '选好了图片提示词：风格=' + (style.length ? style.join('、') : '童趣绘本')
-    + '；氛围=' + (mood.length ? mood.join('、') : '明亮')
-    + '；背景=' + (bg.length ? bg.join('、') : '蓝天白云')
-    + '。请用这组提示词生成卡通图。';
+function sbSubmit(btn) {
+  var root = sbRoot(btn);
+  var empty = sbGroups.every(function (g) { return !sbState[g] || !sbState[g].length; });
+  if (empty && root) {
+    sbGroups.forEach(function (g) { var p = sbDomPicked(root, g); if (p.length) sbState[g] = p; });
+  }
+  var labels = { style: '风格', mood: '氛围', background: '背景' };
+  var parts = [];
+  sbGroups.forEach(function (g) {
+    var picked = sbState[g] && sbState[g].length ? sbState[g].join('、') : ({ style: '童趣绘本', mood: '明亮', background: '蓝天白云' })[g];
+    parts.push(labels[g] + '=' + picked);
+  });
+  var text = '选好了图片提示词：' + parts.join('；')
+    + '。只使用上面列出的提示词，不要添加未列出的默认词。请用这组提示词生成卡通图。';
   if (typeof sendPrompt === 'function') { sendPrompt(text); }
 }
 </script>

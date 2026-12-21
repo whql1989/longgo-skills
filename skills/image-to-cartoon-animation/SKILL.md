@@ -5,7 +5,7 @@ display_name_en: MagicBrush
 description: "MagicBrush (by LongGo) — Turn any user-provided image — a child's drawing, a black-and-white sketch, a color illustration, a photo or a screenshot — into a colorful cartoon image first, then into a lively animation. This skill should be used when the user uploads/provides an image and asks to convert it to a cartoon/anime/illustration/chibi style, to colorize a black-and-white drawing, or to make an image move/animate/into a video. It orchestrates the ImageGen tool (image-to-image cartoonization: colorizes black-and-white sources, keeps the colors of color sources, and beautifies every image) and the VideoGen tool (first-frame animation). The pipeline is two-stage and gated: generate the cartoon image, show it to the user for confirmation, then animate only after the user approves and describes the motion. Anyone may use it — children and adults alike."
 description_zh: "神笔（龍行出品）——把用户提供的任意图片——小朋友自己画的画、黑白线稿、彩色插画、照片、截图都可以——先转成卡通图（黑白画自动上色，彩色图保留原色并美化），确认满意后再做成会动的动画。适用于『转卡通/动漫/插画/漫画/黏土/手绘风』『给黑白画上色』『把彩色照片/插画转成动漫并动起来』『让图片动起来/生成动画』等场景。技能编排 ImageGen（图生图卡通化+美化）与 VideoGen（首帧生成动画），采用两阶段确认流程：先出卡通图给用户确认，用户满意并给出动画描述后才生成视频。不严格区分用户，小朋友和成人都能用。"
 description_en: "MagicBrush by LongGo — Convert any user-provided image (a child's drawing, black-and-white sketch, color illustration, photo or screenshot) into a colorful cartoon image, confirm it with the user, then animate it into a short video via ImageGen and VideoGen. Two-stage gated pipeline: colorize black-and-white sources, preserve colors of color sources, and beautify every image. For kids and adults alike."
-version: 1.8.0
+version: 1.8.1
 author: wanghaoqinglong
 examples_zh: ["上传孩子的黑白画，转成彩色卡通图，我确认后再做成动画", "把这张彩色照片转成动漫风格，再做成会动的视频", "上传宠物照片，转成 Q 版卡通再做成带粒子特效的动画"]
 examples_en: ["Upload a child's black-and-white drawing, turn it into a colorful cartoon, then animate it after I confirm", "Turn this color photo into anime style, then make it move as a short video", "Upload a pet photo, restyle to chibi, then animate with floating particles"]
@@ -34,6 +34,8 @@ Children who cannot type use tappable cards and must not be forced to type. User
 | ANIMATION panel (Stage 2) | `templates/panel-animation.html` | 51 clickable chips (20 actions · 15 scenes · 8 FX · 8 camera), defaults pre-selected |
 
 Each template's buttons call `sendPrompt(...)`, which sends the user's pick back to you as a normal user message. When you receive a message that starts with 「选好了…」/「选项 1」/「选项 2」, that IS the user's answer — act on it directly, never ask them to confirm again.
+
+**The two chip cards keep their own selection state in JS, show a live 「已选：…」 summary on the card, and send ONLY the chips actually selected.** Tapping a custom (non-default) chip automatically clears that group's pre-selected defaults — so a submitted list never mixes recommended defaults with the user's own picks. The submitted 「选好了…」 text ends with "只使用上面列出的…不要添加未列出的默认…": **honor it literally.** Never add back default chips that are absent from the message, never reinterpret them ("convert 挥手 into window blinking"), and never silently substitute your own recommended set.
 
 **Rendering priority — follow in order, stop at the first one that exists in your toolset:**
 
@@ -89,6 +91,7 @@ Do NOT use for:
 11. **NO PASSTHROUGH — Stage 1 MUST visibly restyle the image.** The output must be a new, polished digital illustration in the chosen style: re-rendered lines and colors, paper/photo texture removed, background + lighting + details added. Keeping the source's white paper background, marker strokes or exact original look is a failure — regenerate with stronger wording instead of delivering a cleaned copy. **Use the target output ratio, default 16:9; recompose the scene without cutting off the subject or important content.**
 12. **SELF-CHECK STAGE 1 RESULT — AUTO-RETRY AT MOST ONCE, ONLY FOR REAL FAILURES.** After ImageGen returns, check (a) whether it is still just the original cleaned up (paper/photo background, marker strokes, unchanged medium), or (b) whether the subject/important content is obviously cut off. Do NOT retry merely because the output ratio differs from the source: the default 16:9 output is intentional. Regenerate ONCE with stronger re-render/recomposition wording. Disclose upfront that a failed self-check may trigger 1 auto-retry (~5–10 extra credits). Never auto-retry more than once; if the retry still fails, deliver the better image and say so honestly.
 13. **CUSTOM TEXT IN CHAT IS ALWAYS ALLOWED AND HAS TOP PRIORITY.** At both Stage 1 and Stage 2, if the user types a description instead of tapping chips, use that description directly. Selected chips may supplement it only when they do not conflict. If the user's text conflicts with defaults or selected chips, the user's text wins. Never force the user back into the card or require them to select chips after giving a custom description.
+14. **THE SUBMITTED CHIP LIST IS AUTHORITATIVE — NEVER RESTORE DEFAULTS.** When a 「选好了…」 message arrives, build the prompt using ONLY the words listed in it. Do not add the card's default chips back, do not "adapt" an unsuitable default action to another subject, and do not replace a short list with your own recommendation. If the list says 「未指定，用推荐效果」, then and only then use the recommended defaults. The card already clears a group's defaults when the user taps a custom chip — respect that.
 
 ## Intents & branching
 
@@ -199,6 +202,7 @@ Call `present_files` with the video. Keep the reply short and upbeat.
 - `templates/panel-image.html` — IMAGE chip card (37 chips, defaults pre-selected)。Render verbatim.
 - `templates/panel-animation.html` — ANIMATION chip card (51 chips, defaults pre-selected)。Render verbatim.
 - All three templates call `sendPrompt(...)` on tap — the returned 「选好了…」/「选项 1」/「选项 2」 message is the user's answer.
+- The two chip cards hold selection state in JS (not via global `document`), show a live 「已选：…」 summary, clear a group's defaults when a custom chip is tapped, and send only the actual picks. **Render them verbatim — do not rewrite their `<script>` blocks**; a rewritten/omitted script is what caused picks to be lost.
 
 ---
 
