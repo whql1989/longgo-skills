@@ -76,8 +76,10 @@ Render before every ImageGen call (first generation, style change, regenerate, m
 ### Image panel prompt assembly
 
 ```
-Restyle image 1 into [STYLE fragment]. [MOOD fragments joined by ", "]. [BACKGROUND fragments joined by ", "]. Keep the subject, pose, composition and identity of image 1. [COLORIZE CLAUSE if source is B&W/line art/doodle] Add rich color, a tasteful background, soft lighting and beautifying details. Only the art style changes — the subject stays the same. [USER FREE TEXT] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
+Restyle image 1 into [STYLE fragment]. [MOOD fragments joined by ", "]. [BACKGROUND fragments joined by ", "]. Keep the subject, pose, composition and identity of image 1. [COLORIZE CLAUSE if source is B&W/line art/doodle; COLOR-PRESERVE CLAUSE if source is already color] Add a tasteful background, soft lighting and beautifying details. Only the art style changes — the subject stays the same. [USER FREE TEXT] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
 ```
+
+**Any image works — black-and-white or full color.** For B&W / line art / doodle sources use the colorization clause from `references/cartoon-styles.md`; for already-color photos, illustrations or screenshots use the color-preserve clause (keep the original palette, do not desaturate) instead.
 
 ## Stage 2 — ANIMATION panel
 

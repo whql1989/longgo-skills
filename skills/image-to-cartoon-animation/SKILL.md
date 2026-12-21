@@ -2,13 +2,13 @@
 name: image-to-cartoon-animation
 display_name: 神笔
 display_name_en: MagicBrush
-description: "MagicBrush (by LongGo) — Turn a user-provided image — especially a child's own drawing — into a colorful cartoon image first, then into a lively animation. This skill should be used when the user uploads/provides an image and asks to convert it to a cartoon/anime/illustration/chibi style, to colorize a black-and-white drawing, or to make an image move/animate/into a video. It orchestrates the ImageGen tool (image-to-image cartoonization with colorization and beautification) and the VideoGen tool (first-frame animation). The pipeline is two-stage and gated: generate the cartoon image, show it to the user for confirmation, then animate only after the user approves and describes the motion. Anyone may use it — children and adults alike."
-description_zh: "神笔（龍行出品）——把用户提供的图片——尤其是小朋友自己画的画——先转成彩色卡通图（上色、美化），确认满意后再做成会动的动画。适用于『转卡通/动漫/插画/漫画/黏土/手绘风』『给黑白画上色』『让图片动起来/生成动画』等场景。技能编排 ImageGen（图生图卡通化+上色美化）与 VideoGen（首帧生成动画），采用两阶段确认流程：先出卡通图给用户确认，用户满意并给出动画描述后才生成视频。不严格区分用户，小朋友和成人都能用。"
-description_en: "MagicBrush by LongGo — Convert a user-provided image (especially a child's drawing) into a colorful cartoon image, confirm it with the user, then animate it into a short video via ImageGen and VideoGen. Two-stage gated pipeline with colorization and beautification. For kids and adults alike."
-version: 1.4.0
+description: "MagicBrush (by LongGo) — Turn any user-provided image — a child's drawing, a black-and-white sketch, a color illustration, a photo or a screenshot — into a colorful cartoon image first, then into a lively animation. This skill should be used when the user uploads/provides an image and asks to convert it to a cartoon/anime/illustration/chibi style, to colorize a black-and-white drawing, or to make an image move/animate/into a video. It orchestrates the ImageGen tool (image-to-image cartoonization: colorizes black-and-white sources, keeps the colors of color sources, and beautifies every image) and the VideoGen tool (first-frame animation). The pipeline is two-stage and gated: generate the cartoon image, show it to the user for confirmation, then animate only after the user approves and describes the motion. Anyone may use it — children and adults alike."
+description_zh: "神笔（龍行出品）——把用户提供的任意图片——小朋友自己画的画、黑白线稿、彩色插画、照片、截图都可以——先转成卡通图（黑白画自动上色，彩色图保留原色并美化），确认满意后再做成会动的动画。适用于『转卡通/动漫/插画/漫画/黏土/手绘风』『给黑白画上色』『把彩色照片/插画转成动漫并动起来』『让图片动起来/生成动画』等场景。技能编排 ImageGen（图生图卡通化+美化）与 VideoGen（首帧生成动画），采用两阶段确认流程：先出卡通图给用户确认，用户满意并给出动画描述后才生成视频。不严格区分用户，小朋友和成人都能用。"
+description_en: "MagicBrush by LongGo — Convert any user-provided image (a child's drawing, black-and-white sketch, color illustration, photo or screenshot) into a colorful cartoon image, confirm it with the user, then animate it into a short video via ImageGen and VideoGen. Two-stage gated pipeline: colorize black-and-white sources, preserve colors of color sources, and beautify every image. For kids and adults alike."
+version: 1.5.0
 author: wanghaoqinglong
-examples_zh: ["上传小朋友画的黑白线稿，转成彩色卡通图，我确认后再做成动画", "把我的涂鸦变成卡通风格，然后让毛毛虫挥手、彩虹发光", "上传宠物照片，转成 Q 版卡通再做成带粒子特效的动画"]
-examples_en: ["Upload a child's black-and-white drawing, turn it into a colorful cartoon, then animate it after I confirm", "Turn my doodle into cartoon style, then make the caterpillar wave and the rainbow glow", "Upload a pet photo, restyle to chibi, then animate with floating particles"]
+examples_zh: ["上传孩子的黑白画，转成彩色卡通图，我确认后再做成动画", "把这张彩色照片转成动漫风格，再做成会动的视频", "上传宠物照片，转成 Q 版卡通再做成带粒子特效的动画"]
+examples_en: ["Upload a child's black-and-white drawing, turn it into a colorful cartoon, then animate it after I confirm", "Turn this color photo into anime style, then make it move as a short video", "Upload a pet photo, restyle to chibi, then animate with floating particles"]
 agent_created: true
 ---
 
@@ -16,9 +16,9 @@ agent_created: true
 
 ## Overview
 
-Turn a static image — especially a **child's own drawing** — into a colorful cartoon, then into a lively animation. The skill does **not** generate media itself — it orchestrates two built-in platform tools:
+Turn **any** static image — a **child's own drawing**, a black-and-white sketch, a color illustration, a photo or even a screenshot — into a colorful cartoon, then into a lively animation. **No restriction to black-and-white art: full-color images are welcome too.** The skill does **not** generate media itself — it orchestrates two built-in platform tools:
 
-- **Stage 1 — Cartoonize + colorize + beautify**: `ImageGen` (image-to-image) restyles the image into a chosen cartoon style, **adds color if the source is black-and-white or line art**, and beautifies it (background, lighting, detail).
+- **Stage 1 — Cartoonize + beautify**: `ImageGen` (image-to-image) restyles the image into a chosen cartoon style, **adds color if the source is black-and-white or line art**, **keeps the original colors if the source is already color**, and beautifies it (background, lighting, detail).
 - **Stage 2 — Animate**: `VideoGen` (first-frame animation) turns the approved cartoon image into a short moving clip with rich motion and cheerful audio.
 
 Both tools are **deferred tools**: load their schema with `ToolSearch`, then invoke with `DeferExecuteTool`. Never call them by name directly.
@@ -51,9 +51,9 @@ The platform has **no text-to-speech tool**. `VideoGen.generate_audio` is an aud
 
 ## When to use
 
-- User provides an image (local path / URL / data URL) and asks to convert it to 卡通 / 动漫 / 插画 / 漫画 / 黏土 / 手绘 style.
+- User provides an image of **any kind** — a child's drawing, black-and-white line art, a doodle, a color illustration, a photo, a screenshot — and asks to convert it to 卡通 / 动漫 / 插画 / 漫画 / 黏土 / 手绘 style. Color images are fully supported.
 - A user uploads a black-and-white drawing / line art / doodle and wants it **colorized and beautified**.
-- User asks to make an image 动起来 / 生成动画 / 转成视频.
+- User asks to make any image (black-and-white **or** color) 动起来 / 生成动画 / 转成视频.
 
 Do NOT use for:
 - Pure text-to-image (no source image) — call `ImageGen` directly without `images`.
@@ -63,7 +63,7 @@ Do NOT use for:
 
 1. **Disclose credit cost BEFORE generating, and get the user's go-ahead.** ImageGen ~5–10 credits/image; VideoGen ~50–100 credits/5 s, 1–3 min. State which stages will run and the cost, then wait for confirmation. Never generate on silence.
 2. **CHILD SAFETY IS NON-NEGOTIABLE.** Append the mandatory guardrail from `references/child-safety.md` to EVERY ImageGen and VideoGen prompt, for every user. Refuse unsafe requests with a friendly message.
-3. **ALWAYS cartoonize and colorize first (Stage 1).** The default is the full two-stage pipeline. Do NOT animate the raw upload directly — an uncolored black-and-white drawing is not an acceptable output. Exception: only when the user explicitly says "don't change it, just animate my original".
+3. **ALWAYS cartoonize and beautify first (Stage 1) — any image, black-and-white or color.** The default is the full two-stage pipeline. Do NOT animate the raw upload directly. Black-and-white / line-art / doodle sources MUST be colorized and never returned uncolored; already-color sources keep their own colors — never desaturate or force-recolor them. Exception: only when the user explicitly says "don't change it, just animate my original".
 4. **STAGE 1 MUST BE CONFIRMED BEFORE STAGE 2.** After generating the cartoon image, stop and show it to the user. Never jump straight to video. Present three choices: 满意，继续做动画 / 换一个风格重新生成 / 再生成一张. Only proceed after the user approves and gives an animation description.
 5. **Never guess a model id.** Omit `model` unless the user names one.
 6. **One image per ImageGen call; one video per VideoGen call.** Independent images = parallel calls.
@@ -76,7 +76,7 @@ Do NOT use for:
 
 | User intent | Stages to run | Notes |
 |---|---|---|
-| 转卡通 / 上色 / 美化 (default first step) | Stage 1 → **confirm gate** | Always stop and show the result |
+| 转卡通 / 上色 / 美化 (any image — B&W or color, default first step) | Stage 1 → **confirm gate** | Always stop and show the result |
 | 转卡通再做成动画 / full pipeline (default) | Stage 1 → **confirm gate** → Stage 2 | The normal path |
 | 只做动画 / animate this image (explicit only) | Stage 2 only | Only when the user explicitly says to keep the image as-is |
 
@@ -88,15 +88,15 @@ If intent is ambiguous, default to the full gated pipeline and ask once: "先帮
 
 1. Obtain the source image (local path / `http(s)` URL / data URL). If none, ask the user to upload one.
 2. **Render the IMAGE chip panel** (styles / moods / backgrounds) from `references/prompt-chips.md`, with defaults pre-selected. Let the user tap to choose. If the user just typed a description, match it to chips. Record the selected chips and their English fragments.
-3. **Detect black-and-white / line art / doodle** → the prompt MUST include colorization and beautification. Never return it uncolored.
+3. **Detect the source type.** Black-and-white / line art / doodle → the prompt MUST include the colorization clause; already-color image / photo / illustration → include the color-preserve clause (keep the original palette, do not desaturate). Both get beautified. Any image is eligible — never decline a source just because it is already in color.
 4. Obtain the animation description (Stage 2). If none, wait until after the cartoon image is approved.
 5. **Disclose credits and confirm**: "先转成彩色卡通图（约 5–10 积分），你满意后再做 5 秒动画（约 50–100 积分）。先出卡通图看看？" Wait for a yes.
 
-### Step 1 — Cartoonize + colorize + beautify (ImageGen)
+### Step 1 — Cartoonize + beautify (ImageGen)
 
 1. Load schema: `ToolSearch({ tool_names: ["ImageGen"] })`.
 2. Invoke via `DeferExecuteTool`:
-   - `prompt`: style prompt built from the **selected IMAGE chips** (English fragments from `references/prompt-chips.md`, assembled with the template there) + any free-text detail + colorization clause (mandatory for B&W) + child-safety guardrail. Style groups are exclusive; mood/background chips stack.
+   - `prompt`: style prompt built from the **selected IMAGE chips** (English fragments from `references/prompt-chips.md`, assembled with the template there) + any free-text detail + colorization clause (mandatory for B&W) or color-preserve clause (for color sources) + child-safety guardrail. Style groups are exclusive; mood/background chips stack.
    - `images`: `[source_image_path]`
    - `name`: short file name (≤7 CJK chars / 5 words)
    - `output_dir`: `<workspace>/generated-images`
@@ -145,7 +145,7 @@ Call `present_files` with the video. Keep the reply short and upbeat.
 
 | Parameter | Default | Override when user says |
 |---|---|---|
-| Cartoonize | **ON — cartoonize + colorize + beautify** | "don't change it, just animate" |
+| Cartoonize | **ON — cartoonize + beautify (B&W colorized, color sources keep their colors)** | "don't change it, just animate" |
 | Cartoon style | 童趣彩色卡通 / playful color cartoon | names a style |
 | Stage 1 gate | **ON — always stop and confirm** | never skipped |
 | Motion | lively combo | describes a motion or names a recipe |
