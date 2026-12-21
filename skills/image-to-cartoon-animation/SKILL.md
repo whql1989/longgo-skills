@@ -5,7 +5,7 @@ display_name_en: MagicBrush
 description: "MagicBrush (by LongGo) — Turn any user-provided image — a child's drawing, a black-and-white sketch, a color illustration, a photo or a screenshot — into a colorful cartoon image first, then into a lively animation. This skill should be used when the user uploads/provides an image and asks to convert it to a cartoon/anime/illustration/chibi style, to colorize a black-and-white drawing, or to make an image move/animate/into a video. It orchestrates the ImageGen tool (image-to-image cartoonization: colorizes black-and-white sources, keeps the colors of color sources, and beautifies every image) and the VideoGen tool (first-frame animation). The pipeline is two-stage and gated: generate the cartoon image, show it to the user for confirmation, then animate only after the user approves and describes the motion. Anyone may use it — children and adults alike."
 description_zh: "神笔（龍行出品）——把用户提供的任意图片——小朋友自己画的画、黑白线稿、彩色插画、照片、截图都可以——先转成卡通图（黑白画自动上色，彩色图保留原色并美化），确认满意后再做成会动的动画。适用于『转卡通/动漫/插画/漫画/黏土/手绘风』『给黑白画上色』『把彩色照片/插画转成动漫并动起来』『让图片动起来/生成动画』等场景。技能编排 ImageGen（图生图卡通化+美化）与 VideoGen（首帧生成动画），采用两阶段确认流程：先出卡通图给用户确认，用户满意并给出动画描述后才生成视频。不严格区分用户，小朋友和成人都能用。"
 description_en: "MagicBrush by LongGo — Convert any user-provided image (a child's drawing, black-and-white sketch, color illustration, photo or screenshot) into a colorful cartoon image, confirm it with the user, then animate it into a short video via ImageGen and VideoGen. Two-stage gated pipeline: colorize black-and-white sources, preserve colors of color sources, and beautify every image. For kids and adults alike."
-version: 1.5.0
+version: 1.5.1
 author: wanghaoqinglong
 examples_zh: ["上传孩子的黑白画，转成彩色卡通图，我确认后再做成动画", "把这张彩色照片转成动漫风格，再做成会动的视频", "上传宠物照片，转成 Q 版卡通再做成带粒子特效的动画"]
 examples_en: ["Upload a child's black-and-white drawing, turn it into a colorful cartoon, then animate it after I confirm", "Turn this color photo into anime style, then make it move as a short video", "Upload a pet photo, restyle to chibi, then animate with floating particles"]
@@ -23,15 +23,25 @@ Turn **any** static image — a **child's own drawing**, a black-and-white sketc
 
 Both tools are **deferred tools**: load their schema with `ToolSearch`, then invoke with `DeferExecuteTool`. Never call them by name directly.
 
-### Clickable prompt chips (for users who cannot type)
+### Clickable prompt chips (mandatory — never skip)
 
-Children often cannot type style/motion descriptions. So **before every generation**, render a clickable chip panel and let the user tap words instead of typing. The chip library and mapping tables live in `references/prompt-chips.md`.
+Children often cannot type style/motion descriptions. So **before every generation**, show a chip panel and let the user tap words instead of typing. The chip library and mapping tables live in `references/prompt-chips.md`.
 
-- **Before Stage 1** → render the **IMAGE panel** (styles / moods / backgrounds) only.
-- **Before Stage 2** → render the **ANIMATION panel** (actions / scenes / FX / camera) only.
+- **Before Stage 1** → show the **IMAGE panel** (styles / moods / backgrounds) only.
+- **Before Stage 2** → show the **ANIMATION panel** (actions / scenes / FX / camera) only.
 - Never show both panels at once — the pipeline is staged, one panel per stage. No tabs.
 - Panels come with defaults pre-selected. The user can accept with one tap or change anything.
 - Map each selected chip to its English fragment from `references/prompt-chips.md`, append the child-safety guardrail, then call the tool. Free-text descriptions still work — match them to chips and use the same fragments.
+
+**The FIRST reply after receiving an image MUST contain the IMAGE panel — in the same message as the credit disclosure.** A reply that only says "确认开始第 1 步吗？" with no style/mood/background choices is a rule violation. If a clickable UI component is unavailable, output the panel as a plain chat list with this template (list every chip of each group from `references/prompt-chips.md`, mark defaults):
+
+```
+先选风格 / 氛围 / 背景（点选或回复编号，带（默认）的不用改）：
+【风格 · 单选】1 童趣绘本（默认） 2 日系动漫 3 Q版卡通 4 美式卡通 5 皮克斯3D 6 黏土定格 7 水彩手绘 8 漫画风 9 像素风 10 油画风 11 中国水墨 12 低多边形
+【氛围 · 多选】<列出 prompt-chips.md 氛围组全部词，默认项标（默认）>
+【背景 · 多选】<列出 prompt-chips.md 背景组全部词，默认项标（默认）>
+回复「默认」或「生成」= 用预选项开始。
+```
 
 ### Two-stage gate (the most important rule)
 
@@ -70,7 +80,8 @@ Do NOT use for:
 7. **Audio: omit `generate_audio` by default.** The default model produces native audio automatically and rejects explicit audio control. Only set it (with a supporting model) when the user explicitly asks for sound or silence.
 8. **Deliver with `present_files`** — the cartoon image at Stage 1, the video at Stage 2.
 9. **The Stage 1 first frame MUST be ≤5 MB.** ImageGen PNGs are often 6–10 MB, but VideoGen rejects any `first_frame` larger than 5 MB. Before calling VideoGen, check the size; if over 5 MB, compress locally (no credits) to a ≤1200 px-wide JPEG and use that file. Never send an oversized frame.
-10. **SHOW A CHIP PANEL BEFORE EVERY GENERATION.** Before Stage 1 render the IMAGE panel; before Stage 2 render the ANIMATION panel (see `references/prompt-chips.md`). Never show both at once, never use tabs, never skip the panel just because the user did not type. Defaults are pre-selected; accept-and-generate with one tap is valid. Map selected chips to English fragments before calling the tool.
+10. **THE FIRST REPLY MUST INCLUDE THE IMAGE CHIP PANEL, IN THE SAME MESSAGE AS THE CREDIT DISCLOSURE.** Before Stage 1 show the IMAGE panel; before Stage 2 show the ANIMATION panel (see `references/prompt-chips.md`). Never show both at once, never use tabs, never skip the panel just because the user did not type. If a clickable UI is unavailable, fall back to the numbered chat list template in "Clickable prompt chips" — still never skip. Defaults are pre-selected; accept-and-generate with one tap is valid. Map selected chips to English fragments before calling the tool.
+11. **NO PASSTHROUGH — Stage 1 MUST visibly restyle the image.** The output must be a new, polished digital illustration in the chosen style: re-rendered lines and colors, paper/photo texture removed, background + lighting + details added. Keeping the source's white paper background, marker strokes or exact original look is a failure — regenerate with stronger wording instead of delivering a cleaned copy. **Preserve the original aspect ratio and full framing; never crop.**
 
 ## Intents & branching
 
@@ -80,23 +91,23 @@ Do NOT use for:
 | 转卡通再做成动画 / full pipeline (default) | Stage 1 → **confirm gate** → Stage 2 | The normal path |
 | 只做动画 / animate this image (explicit only) | Stage 2 only | Only when the user explicitly says to keep the image as-is |
 
-If intent is ambiguous, default to the full gated pipeline and ask once: "先帮你转成彩色卡通图，你满意的话再做动画，好吗？"
+If intent is ambiguous, default to the full gated pipeline and ask once: "先帮你转成卡通图，你满意的话再做动画，好吗？"
 
 ## Workflow
 
 ### Step 0 — Intake & confirm
 
 1. Obtain the source image (local path / `http(s)` URL / data URL). If none, ask the user to upload one.
-2. **Render the IMAGE chip panel** (styles / moods / backgrounds) from `references/prompt-chips.md`, with defaults pre-selected. Let the user tap to choose. If the user just typed a description, match it to chips. Record the selected chips and their English fragments.
-3. **Detect the source type.** Black-and-white / line art / doodle → the prompt MUST include the colorization clause; already-color image / photo / illustration → include the color-preserve clause (keep the original palette, do not desaturate). Both get beautified. Any image is eligible — never decline a source just because it is already in color.
+2. **Show the IMAGE chip panel in this reply** (styles / moods / backgrounds) from `references/prompt-chips.md`, with defaults pre-selected — see the mandatory template in "Clickable prompt chips". It must appear in the reply text, never only in your plan. Let the user tap or reply a number to choose. If the user just typed a description, match it to chips. Record the selected chips and their English fragments.
+3. **Detect the source type.** Black-and-white / line art / doodle → the prompt MUST include the colorization clause; already-color image / photo / illustration → include the color-preserve clause (keep the original palette, do not desaturate) AND the full re-render clause. Both get beautified. Any image is eligible — never decline a source just because it is already in color.
 4. Obtain the animation description (Stage 2). If none, wait until after the cartoon image is approved.
-5. **Disclose credits and confirm**: "先转成彩色卡通图（约 5–10 积分），你满意后再做 5 秒动画（约 50–100 积分）。先出卡通图看看？" Wait for a yes.
+5. **Disclose credits and confirm — in the same reply as the chip panel**: "先转成卡通图（约 5–10 积分），你满意后再做 5 秒动画（约 50–100 积分）。先出卡通图看看？" Wait for a yes.
 
 ### Step 1 — Cartoonize + beautify (ImageGen)
 
 1. Load schema: `ToolSearch({ tool_names: ["ImageGen"] })`.
 2. Invoke via `DeferExecuteTool`:
-   - `prompt`: style prompt built from the **selected IMAGE chips** (English fragments from `references/prompt-chips.md`, assembled with the template there) + any free-text detail + colorization clause (mandatory for B&W) or color-preserve clause (for color sources) + child-safety guardrail. Style groups are exclusive; mood/background chips stack.
+   - `prompt`: style prompt built from the **selected IMAGE chips** (English fragments from `references/prompt-chips.md`, assembled with the template there) + any free-text detail + the **full re-render / no-passthrough clause** (new polished digital illustration, remove paper & photo texture, add background + lighting + detail, keep aspect ratio, never crop) + colorization clause (mandatory for B&W) or color-preserve clause (for color sources) + child-safety guardrail. Style groups are exclusive; mood/background chips stack.
    - `images`: `[source_image_path]`
    - `name`: short file name (≤7 CJK chars / 5 words)
    - `output_dir`: `<workspace>/generated-images`
@@ -163,6 +174,7 @@ Call `present_files` with the video. Keep the reply short and upbeat.
 - **`generate_audio` rejected**: drop the parameter and retry (the video still gets native audio).
 - **First frame over 5 MB rejected**: compress to a ≤1200 px-wide JPEG and retry with the compressed path.
 - **Generation fails**: report the error honestly, do not fabricate a file path.
+- **Stage 1 output looks identical to the source (passthrough)**: do NOT deliver a cleaned copy. Regenerate with stronger wording: "fully re-render as a new polished digital illustration, remove white paper background and marker strokes, add background and lighting, keep aspect ratio, do not crop".
 - **User declines the credit cost**: stop. Do not generate. Offer to do just Stage 1.
 - **Unsafe request**: refuse with the friendly wording in `references/child-safety.md`.
 

@@ -2,7 +2,9 @@
 
 Preset styles for Stage 1 (ImageGen image-to-image cartoonization). Pick a style by the user's Chinese/English keyword, then fill it into the prompt template below. If the user freely describes a style not in the table, build the prompt from their description directly, keeping the same constraints.
 
-**Stage 1 is mandatory and beautifies every image — black-and-white and full-color alike.** Black-and-white, line-art and doodle sources MUST be colorized — never return them uncolored. Already-color sources (photos, color illustrations, screenshots) are fully supported: keep their original colors and palette, and beautify. Never desaturate a color source and never output a B&W source still in black and white unless the user explicitly asks to keep it monochrome.
+**Stage 1 is mandatory, visibly re-renders, and beautifies every image — black-and-white and full-color alike.** Black-and-white, line-art and doodle sources MUST be colorized — never return them uncolored. Already-color sources (photos, color illustrations, screenshots) are fully supported: keep their original colors and palette, and beautify. Never desaturate a color source and never output a B&W source still in black and white unless the user explicitly asks to keep it monochrome.
+
+**No passthrough.** The output must be a **new polished digital illustration** in the target style — not a cleaned-up copy of the source. Remove the source's paper texture, photo background, shadows and hand-drawn marker strokes; re-render the linework and colors in the style; add background, lighting, shading and decorative details. Preserve the original aspect ratio and full framing — never crop. If the result still looks like the original drawing (white paper background, unchanged marker medium), regenerate with stronger transformation wording instead of delivering it.
 
 Append the mandatory child-safety guardrail from `references/child-safety.md` to every prompt generated from this file.
 
@@ -32,33 +34,33 @@ When the source is black-and-white, line art, a pencil sketch or a child's doodl
 Colorize the black-and-white line art into rich, vibrant, cheerful colors. Fill in natural colors for every element (sky, grass, characters, objects). Add a soft colorful background, gentle lighting and shading, and tasteful decorative details. Do not leave any area uncolored or grayscale.
 ```
 
-### Already-color image / photo / illustration — keep colors (mandatory)
+### Already-color image / photo / illustration — keep color family, fully re-render (mandatory)
 
-When the source is already in color (photo, color illustration, screenshot, colored cartoon), the Stage 1 prompt MUST include:
+When the source is already in color (photo, color illustration, screenshot, colored drawing), the Stage 1 prompt MUST include:
 
 ```
-Keep the original colors and palette of image 1 — do not convert it to black and white or grayscale. Enhance the colors to be vivid and harmonious, and add a tasteful background, soft lighting and beautifying details.
+Keep the original color family and palette of image 1 — do not convert it to black and white or grayscale — but fully re-render it as a new polished digital illustration in the target style. Remove the white paper background, photo background, shadows and hand-drawn marker strokes of the original. Enhance the colors to be vivid and harmonious, and add a tasteful background, soft lighting, shading and decorative details. Preserve the original aspect ratio and full framing; do not crop.
 ```
 
-Never apply the colorize clause to a color source (it can overwrite correct local colors), and never skip colorization on a B&W source. Never turn down a request just because the image is already in color.
+Never apply the colorize clause to a color source (it can overwrite correct local colors), and never skip colorization on a B&W source. "Keep colors" means keep the hue family of the subject — it does NOT mean leave the original drawing untouched. Never turn down a request just because the image is already in color.
 
 ## Prompt template (Stage 1)
 
 Use this exact structure. Replace `[STYLE PHRASE]` with the catalog phrase (or the user's free description), and append any user-specific detail. Include the colorization clause for B&W sources and the color-preserve clause for already-color sources.
 
 ```
-Restyle image 1 into [STYLE PHRASE]. Keep the subject, pose, composition and identity of image 1. [COLORIZE CLAUSE if source is B&W/line art/doodle; COLOR-PRESERVE CLAUSE if source is already color] Add a tasteful background, soft lighting and beautifying details. Only the art style changes — the subject stays the same. [EXTRA USER DETAIL] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
+Restyle image 1 into [STYLE PHRASE] — a brand-new polished digital illustration, not a cleanup copy of the original. Keep the subject, pose, composition and identity of image 1; preserve the original aspect ratio and full framing, do not crop. Remove the paper texture, photo background and hand-drawn marker strokes. [COLORIZE CLAUSE if source is B&W/line art/doodle; COLOR-PRESERVE CLAUSE if source is already color] Add a tasteful background, soft lighting and beautifying details. Only the art style changes — the subject stays the same. [EXTRA USER DETAIL] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
 ```
 
 Examples:
 
 - User uploads a black-and-white child's drawing and says "转成彩色卡通":
   ```
-  Restyle image 1 into Playful children's storybook cartoon style, bright cheerful colors, soft rounded shapes, gentle shading, clean outlines, colorful background. Keep the subject, pose, composition and identity of image 1. Colorize the black-and-white line art into rich, vibrant, cheerful colors. Fill in natural colors for every element (sky, grass, characters, objects). Add a soft colorful background, gentle lighting and shading, and tasteful decorative details. Do not leave any area uncolored or grayscale. Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
+  Restyle image 1 into Playful children's storybook cartoon style, bright cheerful colors, soft rounded shapes, gentle shading, clean outlines, colorful background — a brand-new polished digital illustration, not a cleanup copy of the original. Keep the subject, pose, composition and identity of image 1; preserve the original aspect ratio and full framing, do not crop. Remove the paper texture, photo background and hand-drawn marker strokes. Colorize the black-and-white line art into rich, vibrant, cheerful colors. Fill in natural colors for every element (sky, grass, characters, objects). Add a soft colorful background, gentle lighting and shading, and tasteful decorative details. Do not leave any area uncolored or grayscale. Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
   ```
 - User uploads a color photo and says "转成日漫风":
   ```
-  Restyle image 1 into Japanese anime style, clean cel shading, vibrant colors, expressive eyes, soft linework. Keep the subject, pose, composition and identity of image 1. Keep the original colors and palette of image 1 — do not convert it to black and white or grayscale. Enhance the colors to be vivid and harmonious, and add a tasteful background, soft lighting and beautifying details. Only the art style changes — the subject stays the same. Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
+  Restyle image 1 into Japanese anime style, clean cel shading, vibrant colors, expressive eyes, soft linework — a brand-new polished digital illustration, not a cleanup copy of the original. Keep the subject, pose, composition and identity of image 1; preserve the original aspect ratio and full framing, do not crop. Remove the paper texture, photo background and hand-drawn marker strokes. Keep the original color family and palette of image 1 — do not convert it to black and white or grayscale — but fully re-render it as a new polished digital illustration in the target style. Enhance the colors to be vivid and harmonious, and add a tasteful background, soft lighting, shading and decorative details. Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
   ```
 
 ## Rules
@@ -67,7 +69,8 @@ Examples:
 - Do NOT set `aspect_ratio` when a source image is given — preserve the original framing.
 - Do NOT set `model` unless the user names one.
 - Do NOT set `background: transparent` unless the user explicitly wants a cut-out/sticker with alpha.
-- **Always beautify; colorize B&W sources, keep colors of color sources** — never return a black-and-white source uncolored, and never desaturate a color source.
+- **Always visibly re-render and beautify** — a cleaned-up copy of the source is a failure. Colorize B&W sources; keep the color family but fully re-render color sources; never desaturate a color source.
+- **Never crop** — keep the source's full framing and aspect ratio. Do not set `aspect_ratio`; add "preserve the original aspect ratio and full framing, do not crop" to the prompt.
 - If the source image is a real person, keep the identity recognizable — state "keep the same person, same face" in the prompt.
 - One ImageGen call produces one image. If the user wants multiple styles, issue parallel calls.
 - **Stop after Stage 1 and show the result to the user for confirmation** (see SKILL.md Step 1.5). Never jump straight to animation.

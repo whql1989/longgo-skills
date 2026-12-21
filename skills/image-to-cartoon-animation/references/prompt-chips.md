@@ -13,7 +13,19 @@ This file defines the **clickable prompt chips** shown to the user before each g
 4. **Map to English when building the prompt.** For each selected chip, take its English fragment from the table and append it to the stage prompt. Never send bare Chinese labels to the image/video tool.
 5. **Free text still works.** If the user types a description instead of tapping, match their words to the chip library and use the same English fragments. Chips are a shortcut, not the only path.
 6. **Always append the mandatory child-safety guardrail** from `references/child-safety.md` after the chip fragments.
-7. Keep the chip panel friendly: large tap targets, plain words, no jargon. If the rendering component is unavailable, fall back to a numbered multi-select list in chat — never skip the choice.
+7. **Keep the chip panel friendly; never skip it.** Large tap targets, plain words, no jargon. If the rendering component is unavailable, fall back to a numbered chat list — never skip the choice. **The panel MUST appear in the reply text itself (in the first reply after receiving the image, together with the credit disclosure).** A reply with only "确认开始第 1 步吗？" and no chips is a rule violation.
+
+### Fallback chat template (when no clickable component exists)
+
+```
+先选风格 / 氛围 / 背景（点选或回复编号，带（默认）的不用改）：
+【风格 · 单选】1 童趣绘本（默认） 2 日系动漫 3 Q版卡通 4 美式卡通 5 皮克斯3D 6 黏土定格 7 水彩手绘 8 漫画风 9 像素风 10 油画风 11 中国水墨 12 低多边形
+【氛围 · 多选】<列出氛围组全部词，默认项标（默认）>
+【背景 · 多选】<列出背景组全部词，默认项标（默认）>
+回复「默认」或「生成」= 用预选项开始。
+```
+
+The ANIMATION panel uses the same fallback format with its own groups (actions / scenes / FX / camera).
 
 ## Stage 1 — IMAGE panel
 
@@ -76,10 +88,12 @@ Render before every ImageGen call (first generation, style change, regenerate, m
 ### Image panel prompt assembly
 
 ```
-Restyle image 1 into [STYLE fragment]. [MOOD fragments joined by ", "]. [BACKGROUND fragments joined by ", "]. Keep the subject, pose, composition and identity of image 1. [COLORIZE CLAUSE if source is B&W/line art/doodle; COLOR-PRESERVE CLAUSE if source is already color] Add a tasteful background, soft lighting and beautifying details. Only the art style changes — the subject stays the same. [USER FREE TEXT] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
+Restyle image 1 into [STYLE fragment]. [MOOD fragments joined by ", "]. [BACKGROUND fragments joined by ", "]. Keep the subject, pose, composition and identity of image 1; preserve the original aspect ratio and full framing, do not crop. Remove the paper texture, photo background and hand-drawn marker strokes — a brand-new polished digital illustration, not a cleanup copy of the original. [COLORIZE CLAUSE if source is B&W/line art/doodle; COLOR-PRESERVE CLAUSE if source is already color] Add a tasteful background, soft lighting and beautifying details. Only the art style changes — the subject stays the same. [USER FREE TEXT] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
 ```
 
-**Any image works — black-and-white or full color.** For B&W / line art / doodle sources use the colorization clause from `references/cartoon-styles.md`; for already-color photos, illustrations or screenshots use the color-preserve clause (keep the original palette, do not desaturate) instead.
+**Any image works — black-and-white or full color.** For B&W / line art / doodle sources use the colorization clause from `references/cartoon-styles.md`; for already-color photos, illustrations, screenshots or colored drawings use the color-preserve + full re-render clause (keep the original color family, remove paper/photo texture, do not desaturate, do not crop) instead.
+
+**No passthrough:** never deliver a result that is merely a cleaned/cropped copy of the source. If the generated image still looks like the original drawing, regenerate with stronger transformation wording.
 
 ## Stage 2 — ANIMATION panel
 
