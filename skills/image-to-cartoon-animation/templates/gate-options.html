@@ -1,0 +1,27 @@
+<h2 class="sr-only">请选择：不满意，重做；或满意，做动画</h2>
+<div class="gt-wrap">
+  <div class="gt-title">这张卡通图满意吗？点一下就行</div>
+  <div class="gt-row">
+    <button type="button" class="gt-btn gt-ghost" onclick="gtPick(1)">不满意，重做 ↗</button>
+    <button type="button" class="gt-btn gt-main" onclick="gtPick(2)">满意，做动画 ↗</button>
+  </div>
+  <div class="gt-hint">点按钮就选好了，不用打字</div>
+</div>
+<style>
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.gt-wrap { font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif); color: var(--foreground, #1f2328); background: var(--card, #ffffff); border: 0.5px solid var(--border, #d0d7de); border-radius: 14px; padding: 16px 18px; }
+.gt-title { font-size: 14px; font-weight: 500; margin-bottom: 12px; }
+.gt-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.gt-btn { flex: 1 1 150px; min-height: 48px; padding: 12px 18px; border-radius: 12px; font-family: inherit; font-size: 15px; font-weight: 500; line-height: 1.4; cursor: pointer; }
+.gt-ghost { background: var(--card, #ffffff); color: var(--foreground, #1f2328); border: 0.5px solid var(--border, #d0d7de); }
+.gt-main { background: var(--status-info-surface, #e8f3ff); color: var(--status-info, #1f6feb); border: 1px solid var(--status-info, #1f6feb); }
+.gt-hint { font-size: 12px; color: var(--muted-foreground, #656d76); margin-top: 10px; }
+</style>
+<script>
+function gtPick(n) {
+  var text = n === 2
+    ? '选项 2：满意，做动画。请弹出动画提示词面板。'
+    : '选项 1：不满意，重做。请弹出图片提示词面板。';
+  if (typeof sendPrompt === 'function') { sendPrompt(text); }
+}
+</script>

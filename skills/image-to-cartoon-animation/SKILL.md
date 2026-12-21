@@ -5,7 +5,7 @@ display_name_en: MagicBrush
 description: "MagicBrush (by LongGo) — Turn any user-provided image — a child's drawing, a black-and-white sketch, a color illustration, a photo or a screenshot — into a colorful cartoon image first, then into a lively animation. This skill should be used when the user uploads/provides an image and asks to convert it to a cartoon/anime/illustration/chibi style, to colorize a black-and-white drawing, or to make an image move/animate/into a video. It orchestrates the ImageGen tool (image-to-image cartoonization: colorizes black-and-white sources, keeps the colors of color sources, and beautifies every image) and the VideoGen tool (first-frame animation). The pipeline is two-stage and gated: generate the cartoon image, show it to the user for confirmation, then animate only after the user approves and describes the motion. Anyone may use it — children and adults alike."
 description_zh: "神笔（龍行出品）——把用户提供的任意图片——小朋友自己画的画、黑白线稿、彩色插画、照片、截图都可以——先转成卡通图（黑白画自动上色，彩色图保留原色并美化），确认满意后再做成会动的动画。适用于『转卡通/动漫/插画/漫画/黏土/手绘风』『给黑白画上色』『把彩色照片/插画转成动漫并动起来』『让图片动起来/生成动画』等场景。技能编排 ImageGen（图生图卡通化+美化）与 VideoGen（首帧生成动画），采用两阶段确认流程：先出卡通图给用户确认，用户满意并给出动画描述后才生成视频。不严格区分用户，小朋友和成人都能用。"
 description_en: "MagicBrush by LongGo — Convert any user-provided image (a child's drawing, black-and-white sketch, color illustration, photo or screenshot) into a colorful cartoon image, confirm it with the user, then animate it into a short video via ImageGen and VideoGen. Two-stage gated pipeline: colorize black-and-white sources, preserve colors of color sources, and beautify every image. For kids and adults alike."
-version: 1.6.0
+version: 1.7.0
 author: wanghaoqinglong
 examples_zh: ["上传孩子的黑白画，转成彩色卡通图，我确认后再做成动画", "把这张彩色照片转成动漫风格，再做成会动的视频", "上传宠物照片，转成 Q 版卡通再做成带粒子特效的动画"]
 examples_en: ["Upload a child's black-and-white drawing, turn it into a colorful cartoon, then animate it after I confirm", "Turn this color photo into anime style, then make it move as a short video", "Upload a pet photo, restyle to chibi, then animate with floating particles"]
@@ -23,34 +23,37 @@ Turn **any** static image — a **child's own drawing**, a black-and-white sketc
 
 Both tools are **deferred tools**: load their schema with `ToolSearch`, then invoke with `DeferExecuteTool`. Never call them by name directly.
 
-### Clickable prompt chips (mandatory — never skip, library embedded below)
+### Clickable cards — never dump a numbered wall of text (MANDATORY)
 
-Children often cannot type style/motion descriptions. So **before every generation**, show a chip panel and let the user tap words instead of typing. **The full chip library with English fragments is embedded at the end of this file (section "Embedded chip library") — use it directly; you never need to open `references/prompt-chips.md` to show a panel.**
+Children cannot type and must never be asked to. **Every choice point is a tappable card, not a typed list.** Three ready-made card templates ship with this skill (in `templates/`, HTML fragments, self-contained CSS + JS):
 
-- **Before Stage 1** → show the **IMAGE panel** (styles / moods / backgrounds) only.
-- **Before Stage 2** → show the **ANIMATION panel** (actions / scenes / FX / camera) only.
-- Never show both panels at once — the pipeline is staged, one panel per stage. No tabs.
-- Panels come with defaults pre-selected. The user can accept with one tap or change anything.
-- Map each selected chip to its English fragment from the embedded library, append the child-safety guardrail, then call the tool. Free-text descriptions still work — match them to chips and use the same fragments.
+| Choice point | Template | What it renders |
+|---|---|---|
+| Two-option gate (after the cartoon image) | `templates/gate-options.html` | Two big buttons: **不满意，重做** / **满意，做动画** |
+| IMAGE panel (Stage 1) | `templates/panel-image.html` | 37 clickable chips (12 styles · 15 moods · 10 backgrounds), defaults pre-selected |
+| ANIMATION panel (Stage 2) | `templates/panel-animation.html` | 51 clickable chips (20 actions · 15 scenes · 8 FX · 8 camera), defaults pre-selected |
 
-**The FIRST reply after receiving an image MUST contain the full IMAGE panel — in the same message as the credit disclosure.** A reply that only says "确认开始第 1 步吗？" with no style/mood/background choices is a rule violation. If a clickable UI component is unavailable, output the panel as a plain chat list with this template (list every chip, mark defaults):
+Each template's buttons call `sendPrompt(...)`, which sends the user's pick back to you as a normal user message. When you receive a message that starts with 「选好了…」/「选项 1」/「选项 2」, that IS the user's answer — act on it directly, never ask them to confirm again.
 
-```
-先选风格 / 氛围 / 背景（点选或回复编号，带（默认）的不用改）：
-【风格 · 单选】1 童趣绘本（默认） 2 日系动漫 3 Q版卡通 4 美式卡通 5 皮克斯3D 6 黏土定格 7 水彩手绘 8 漫画风 9 像素风 10 油画风 11 中国水墨 12 低多边形
-【氛围 · 多选】唯美 梦幻 可爱 暖心 清新 节日喜庆 酷炫 神秘 明亮（默认） 柔和 童话 温馨 活泼 安静 复古
-【背景 · 多选】蓝天白云（默认） 星空 糖果世界 森林 海边 花园 太空 雪山 城市 彩虹
-回复「默认」或「生成」= 用预选项开始。
-```
+**Rendering priority — follow in order, stop at the first one that exists in your toolset:**
+
+1. **Interactive HTML/card widget tool** (e.g. `show_widget`, `render_widget`, any tool that renders interactive HTML in chat). **Read the matching template file and pass its content verbatim as the widget HTML — do not retype, shorten or restyle it.** This is the normal path for all three choice points. If the tool exists, you MUST use it; outputting a text list instead is a rule violation.
+2. **Option-picker tool** (e.g. `AskUserQuestion`): use it for the two-option gate only (不满意，重做 / 满意，做动画) when no HTML widget exists.
+3. **Minimal text fallback — ONLY when neither tool exists.** Never a 1…50 numbered list, never a full chip dump:
+   - Gate: exactly two lines — `不满意，重做 ｜ 满意，做动画` + a hint 「回复 1 或 2 就行，不用打字」.
+   - IMAGE panel: exactly two choices — `用默认风格直接生成 ｜ 我要换风格`。Only if the user says 换风格, show a compact grouped list (3 short lines, defaults marked).
+   - ANIMATION panel: exactly two choices — `用推荐动画效果直接生成 ｜ 我要改效果`，同上。
+
+**The embedded chip library at the end of this file is for building English prompts only — NEVER print it into chat.** A reply listing "1 童趣绘本 2 日系动漫 … 12 低多边形" is a rule violation.
 
 ### Two-stage gate (the most important rule)
 
 **Never skip the confirmation gate.** The pipeline is strictly staged:
 
 1. Upload image → **generate the cartoon image**.
-2. **Stop and show the cartoon image with EXACTLY two options** (see Step 1.5):
-   - **选项 1：不满意，重做** → show the IMAGE chip panel again; regenerate after the user picks.
-   - **选项 2：满意，做动画** → immediately show the ANIMATION chip panel; generate the video after the user picks.
+2. **Stop, show the cartoon image, and render the two-button gate card** (`templates/gate-options.html`, or the equivalent card):
+   - **选项 1：不满意，重做** → render the IMAGE chip card again; regenerate after the user picks.
+   - **选项 2：满意，做动画** → render the ANIMATION chip card in the same reply; generate the video after the user picks.
 3. Never generate the video before the user picks option 2 and selects animation chips.
 
 Skipping the gate wastes credits and produces results the user does not want.
@@ -76,13 +79,13 @@ Do NOT use for:
 1. **Disclose credit cost BEFORE generating, and get the user's go-ahead.** ImageGen ~5–10 credits/image; VideoGen ~50–100 credits/5 s, 1–3 min. State which stages will run and the cost, then wait for confirmation. Never generate on silence.
 2. **CHILD SAFETY IS NON-NEGOTIABLE.** Append the mandatory guardrail from `references/child-safety.md` to EVERY ImageGen and VideoGen prompt, for every user. Refuse unsafe requests with a friendly message.
 3. **ALWAYS cartoonize and beautify first (Stage 1) — any image, black-and-white or color.** The default is the full two-stage pipeline. Do NOT animate the raw upload directly. Black-and-white / line-art / doodle sources MUST be colorized and never returned uncolored; already-color sources keep their own colors — never desaturate or force-recolor them. Exception: only when the user explicitly says "don't change it, just animate my original".
-4. **STAGE 1 MUST BE CONFIRMED BEFORE STAGE 2 — EXACTLY TWO OPTIONS.** After generating the cartoon image, stop and show it with exactly two choices: **选项 1：不满意，重做**（show the IMAGE chip panel again, regenerate after the user picks） / **选项 2：满意，做动画**（show the ANIMATION chip panel, generate the video after the user picks）.
+4. **STAGE 1 MUST BE CONFIRMED BEFORE STAGE 2 — A TWO-BUTTON CARD, NOT TYPED CHOICES.** After generating the cartoon image, stop, show it, and render `templates/gate-options.html` (two big tappable buttons): **不满意，重做**（→ IMAGE chip card, regenerate after the pick）/ **满意，做动画**（→ ANIMATION chip card in the same reply, generate after the pick）. Never type "满意吗？请回复" and never ask the user to type anything.
 5. **Never guess a model id.** Omit `model` unless the user names one.
 6. **One image per ImageGen call; one video per VideoGen call.** Independent images = parallel calls.
 7. **Audio: omit `generate_audio` by default.** The default model produces native audio automatically and rejects explicit audio control. Only set it (with a supporting model) when the user explicitly asks for sound or silence.
 8. **Deliver with `present_files`** — the cartoon image at Stage 1, the video at Stage 2.
 9. **The Stage 1 first frame MUST be ≤5 MB.** ImageGen PNGs are often 6–10 MB, but VideoGen rejects any `first_frame` larger than 5 MB. Before calling VideoGen, check the size; if over 5 MB, compress locally (no credits) to a ≤1200 px-wide JPEG and use that file. Never send an oversized frame.
-10. **THE FIRST REPLY MUST INCLUDE THE FULL IMAGE CHIP PANEL, IN THE SAME MESSAGE AS THE CREDIT DISCLOSURE.** Use the embedded library at the end of this file. Before Stage 1 show the IMAGE panel; before Stage 2 (triggered by option 2) show the ANIMATION panel. Never show both at once, never use tabs, never skip the panel just because the user did not type. If a clickable UI is unavailable, fall back to the numbered chat list template — still never skip. Defaults are pre-selected; accept-and-generate with one tap is valid. Map selected chips to English fragments before calling the tool.
+10. **EVERY CHOICE IS A TAPPABLE CARD — NEVER A NUMBERED TEXT LIST.** Use the card templates in `templates/` via the interactive widget tool: the first reply after receiving an image renders `templates/panel-image.html` (same message as the credit disclosure); the gate renders `templates/gate-options.html`; after option 2 the same reply renders `templates/panel-animation.html`. Follow the rendering priority in "Clickable cards" (widget → option-picker → minimal two-choice text fallback). **Printing the embedded chip library or a 1…50 numbered list into chat is a rule violation.** A 「选好了…」/「选项 1」/「选项 2」 message from the card is the user's answer — act on it directly. Defaults are pre-selected; select-and-generate is valid. Map selected chips to English fragments before calling the tool.
 11. **NO PASSTHROUGH — Stage 1 MUST visibly restyle the image.** The output must be a new, polished digital illustration in the chosen style: re-rendered lines and colors, paper/photo texture removed, background + lighting + details added. Keeping the source's white paper background, marker strokes or exact original look is a failure — regenerate with stronger wording instead of delivering a cleaned copy. **Preserve the original aspect ratio and full framing; never crop.**
 12. **SELF-CHECK STAGE 1 RESULT — AUTO-RETRY AT MOST ONCE.** After ImageGen returns, compare the result with the source: (a) does it still look like the original (white paper or photo background, marker strokes, same medium)? (b) did the aspect ratio change or content get cropped? If YES to either, regenerate ONCE with a stronger prompt ("fully re-render as a new polished digital illustration, replace the paper background with [background], remove marker texture, keep original aspect ratio, do not crop"). Disclose upfront that a failed self-check may trigger 1 auto-retry (~5–10 extra credits). Never auto-retry more than once; if the retry still fails, deliver the better image and say so honestly. Never deliver a cleaned copy when a retry is possible.
 
@@ -101,7 +104,7 @@ If intent is ambiguous, default to the full gated pipeline and ask once: "先帮
 ### Step 0 — Intake & confirm
 
 1. Obtain the source image (local path / `http(s)` URL / data URL). If none, ask the user to upload one.
-2. **Show the full IMAGE chip panel in this reply** (styles / moods / backgrounds) from the **embedded chip library at the end of this file**, with defaults pre-selected — see the mandatory template in "Clickable prompt chips". It must appear in the reply text, never only in your plan. Let the user tap or reply a number to choose. If the user just typed a description, match it to chips. Record the selected chips and their English fragments.
+2. **Render the IMAGE chip card in this reply** — pass `templates/panel-image.html` verbatim to the interactive widget tool (defaults pre-selected), same message as the credit disclosure. The user taps chips and taps 「用这组提示词生成卡通图 ↗」; the card sends 「选好了图片提示词：…」 back as the user's answer. If the user typed a description instead, match it to chips. Record the selected chips and their English fragments. Never replace the card with a numbered text list.
 3. **Detect the source type.** Black-and-white / line art / doodle → the prompt MUST include the colorization clause; already-color image / photo / illustration → include the color-preserve clause (keep the original palette, do not desaturate) AND the full re-render clause. Both get beautified. Any image is eligible — never decline a source just because it is already in color.
 4. Obtain the animation description (Stage 2) later — via the ANIMATION chip panel only after the user picks 【2 满意，做动画】.
 5. **Disclose credits and confirm — in the same reply as the chip panel**: "先转成卡通图（约 5–10 积分；如果结果只是原图清理版或画面被裁，会自动重试 1 次，最多多 5–10 积分），你满意后再做 5 秒动画（约 50–100 积分）。先出卡通图看看？" Wait for a yes.
@@ -119,20 +122,20 @@ If intent is ambiguous, default to the full gated pipeline and ask once: "先帮
 4. Capture the returned image path → the cartoon image.
 5. **Deliver it immediately with `present_files` and STOP** — show the two-option gate (Step 1.5). Do not call VideoGen.
 
-### Step 1.5 — Confirmation gate (mandatory — exactly two options)
+### Step 1.5 — Confirmation gate (mandatory — a two-button card)
 
-Show the cartoon image and give ONLY these two options:
+Show the cartoon image and render `templates/gate-options.html` — two big buttons, nothing else:
 
-- **选项 1：不满意，重做** → show the full IMAGE chip panel again (defaults pre-selected); after the user picks, return to Step 1 and regenerate.
-- **选项 2：满意，做动画** → immediately show the full ANIMATION chip panel (defaults pre-selected); after the user picks (or replies「默认」), go to Step 2 and generate the video.
+- **不满意，重做** → the card sends 「选项 1：不满意，重做…」 → render `templates/panel-image.html` again (defaults pre-selected); after the user picks, return to Step 1 and regenerate.
+- **满意，做动画** → the card sends 「选项 2：满意，做动画…」 → in the **same reply** render `templates/panel-animation.html` (defaults pre-selected); after the user picks (or taps generate with defaults), go to Step 2 and generate the video.
 
-A reply with only "满意吗？" or three loose choices is a rule violation. Wait for an explicit answer; never enter Step 2 on silence.
+A reply with only "满意吗？" or a typed question is a rule violation. If no widget tool exists, fall back to exactly two short lines plus「回复 1 或 2 就行」. Wait for an explicit answer; never enter Step 2 on silence.
 
 ### Step 2 — Animate (VideoGen)
 
-Run only after the user picks **选项 2：满意，做动画**. In the **same reply** as acknowledging that choice, show the full ANIMATION chip panel.
+Run only after the user picks **选项 2：满意，做动画**. In the **same reply** as acknowledging that choice, render `templates/panel-animation.html` via the interactive widget tool.
 
-1. **Show the full ANIMATION chip panel** (actions / scenes / FX / camera) from the embedded chip library, with defaults pre-selected. Let the user tap or reply numbers to pick motions. If the user already typed a description, match it to chips. Record the selected chips and English fragments. Only the ANIMATION panel is shown here — never the IMAGE panel.
+1. **Render the ANIMATION chip card** (`templates/panel-animation.html`, actions / scenes / FX / camera, defaults pre-selected). The user taps chips and taps 「用这些效果生成动画 ↗」; the card sends 「选好了动画效果：…」 back. If the user typed a description instead, match it to chips. Record the selected chips and English fragments. Only the ANIMATION card is shown here — never the IMAGE card.
 2. **Ensure the first frame is ≤5 MB.** Check the approved cartoon image's file size. If it exceeds 5 MB, compress it locally — this costs no credits:
    ```bash
    FFMPEG=$(python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())")
@@ -187,11 +190,17 @@ Call `present_files` with the video. Keep the reply short and upbeat.
 - `references/child-safety.md` — mandatory guardrail + refusal wording (必读 before any generation).
 - `references/cartoon-styles.md` — style library, colorization/beautification rules, prompt templates (必读 before Stage 1).
 - `references/animation-prompts.md` — lively motion recipes + parameter notes (必读 before Stage 2).
-- `references/prompt-chips.md` — duplicate backup of the chip library (the full library is embedded at the end of this file — use the embedded one).
+- `references/prompt-chips.md` — duplicate backup of the chip library (the full library is embedded at the end of this file — use the embedded one; never print it into chat).
+- `templates/gate-options.html` — two-button gate card (不满意，重做 / 满意，做动画)。Render verbatim via the interactive widget tool.
+- `templates/panel-image.html` — IMAGE chip card (37 chips, defaults pre-selected)。Render verbatim.
+- `templates/panel-animation.html` — ANIMATION chip card (51 chips, defaults pre-selected)。Render verbatim.
+- All three templates call `sendPrompt(...)` on tap — the returned 「选好了…」/「选项 1」/「选项 2」 message is the user's answer.
 
 ---
 
-## Embedded chip library（内嵌词库 — 直接用这里，不必再读 references）
+## Embedded chip library（内嵌词库 — 只用来拼英文 prompt）
+
+> **⚠️ 这段词库只供你拼 ImageGen / VideoGen 的英文 prompt，绝对禁止把它整段输出到聊天。** 给用户的选择永远用 `templates/` 里的卡片模板渲染（见 "Clickable cards"）。**
 
 ### Stage 1 — IMAGE panel
 
@@ -314,24 +323,38 @@ Show after the user picks 【2 满意，做动画】. **默认选中：`挥手` 
 ```
 Animate image 1 with [ACTION fragments], [SCENE fragments], [FX fragments], [CAMERA fragments]. Make the motion lively, expressive and rich — multiple elements moving naturally, not a simple bob. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. [USER FREE TEXT] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
 ```
+### 极简文本兜底（仅当环境既无交互卡片组件、也无选项弹窗工具时）
 
-### 聊天兜底词表（无可点击组件时原样输出）
+**禁止输出编号长表。** 只给两个短选项，让用户回复 1 或 2：
 
-IMAGE 面板（首轮回复必出）：
+两个选项门（图出完后）：
 ```
-先选风格 / 氛围 / 背景（点选或回复编号，带（默认）的不用改）：
-【风格 · 单选】1 童趣绘本（默认） 2 日系动漫 3 Q版卡通 4 美式卡通 5 皮克斯3D 6 黏土定格 7 水彩手绘 8 漫画风 9 像素风 10 油画风 11 中国水墨 12 低多边形
-【氛围 · 多选】唯美 梦幻 可爱 暖心 清新 节日喜庆 酷炫 神秘 明亮（默认） 柔和 童话 温馨 活泼 安静 复古
-【背景 · 多选】蓝天白云（默认） 星空 糖果世界 森林 海边 花园 太空 雪山 城市 彩虹
-回复「默认」或「生成」= 用预选项开始。
+这张卡通图满意吗？
+1 不满意，重做   ｜   2 满意，做动画
+回复 1 或 2 就行，不用打字。
 ```
 
-ANIMATION 面板（用户选【2 满意，做动画】后同条回复弹出）：
+IMAGE 面板（首轮）：
 ```
-先选动画效果（点选或回复编号，带（默认）的不用改）：
-【动作 · 多选】挥手（默认） 眨眼（默认） 跳跃 奔跑 跳舞 转身 点头 大笑 打招呼 伸懒腰 唱歌 打滚 翻跟头 挥动翅膀 摇尾巴 吃东西 睡觉 起床 做鬼脸 拍手
-【场景 · 多选】彩虹发光（默认） 云朵飘 星星闪 泡泡飞 花瓣飘 花草摇 太阳微笑 月亮升起 下雪 下雨 落叶飘 萤火虫 海浪拍岸 烟雾缭绕 极光
-【特效 · 多选】魔法粒子（默认） 光斑 闪光 烟雾 爱心飘 星光轨迹 彩色纸屑 光环
-【镜头 · 多选】推近 拉远 环绕 平移 轻晃 俯冲 旋转 定格
-回复「默认」或直接选 = 用预选项开始。
+想用什么风格？
+1 用默认风格直接生成（童趣绘本 + 明亮 + 蓝天白云）
+2 我要换风格
+回复 1 或 2 就行，不用打字。
 ```
+只有用户回复 2 / 换风格 时，才给紧凑分组词表（3 行、默认标（默认））：
+```
+风格（选一个）：童趣绘本（默认） 日系动漫 Q版卡通 美式卡通 皮克斯3D 黏土定格 水彩手绘 漫画风 像素风 油画风 中国水墨 低多边形
+氛围（可多选）：明亮（默认） 唯美 梦幻 可爱 暖心 清新 节日喜庆 酷炫 神秘 柔和 童话 温馨 活泼 安静 复古
+背景（可多选）：蓝天白云（默认） 星空 糖果世界 森林 海边 花园 太空 雪山 城市 彩虹
+```
+
+ANIMATION 面板（点【满意，做动画】后）：
+```
+想让它怎么动？
+1 用推荐效果直接生成（挥手 + 眨眼 + 彩虹发光 + 魔法粒子）
+2 我要改效果
+回复 1 或 2 就行，不用打字。
+```
+用户回复 2 时，才给紧凑分组词表（动作 / 场景 / 特效 / 镜头 4 行，默认标（默认））。
+
+> 正常路径不是这段文字 — 正常路径永远是用 `templates/` 里的卡片模板渲染可点击卡片。这段只在完全没有交互能力时兜底，且同样不许出现 1…50 的编号长列表。

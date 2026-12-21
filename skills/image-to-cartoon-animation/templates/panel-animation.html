@@ -1,0 +1,113 @@
+<h2 class="sr-only">动画提示词选择器：点击选择动作、场景、特效、镜头后一键生成动画</h2>
+<div class="an-wrap">
+  <div class="an-head">
+    <div class="an-title">让它怎么动起来</div>
+    <div class="an-sub">都是多选，点得越多越热闹。带（默认）的已经选好，直接点生成也行。</div>
+  </div>
+  <div>
+    <div class="an-label">动作 · 可多选</div>
+    <div class="an-row" data-group="action" data-mode="multi">
+      <button type="button" class="an-chip on" data-val="挥手" onclick="anToggle(this)">挥手（默认）</button>
+      <button type="button" class="an-chip on" data-val="眨眼" onclick="anToggle(this)">眨眼（默认）</button>
+      <button type="button" class="an-chip" data-val="跳跃" onclick="anToggle(this)">跳跃</button>
+      <button type="button" class="an-chip" data-val="奔跑" onclick="anToggle(this)">奔跑</button>
+      <button type="button" class="an-chip" data-val="跳舞" onclick="anToggle(this)">跳舞</button>
+      <button type="button" class="an-chip" data-val="转身" onclick="anToggle(this)">转身</button>
+      <button type="button" class="an-chip" data-val="点头" onclick="anToggle(this)">点头</button>
+      <button type="button" class="an-chip" data-val="大笑" onclick="anToggle(this)">大笑</button>
+      <button type="button" class="an-chip" data-val="打招呼" onclick="anToggle(this)">打招呼</button>
+      <button type="button" class="an-chip" data-val="伸懒腰" onclick="anToggle(this)">伸懒腰</button>
+      <button type="button" class="an-chip" data-val="唱歌" onclick="anToggle(this)">唱歌</button>
+      <button type="button" class="an-chip" data-val="打滚" onclick="anToggle(this)">打滚</button>
+      <button type="button" class="an-chip" data-val="翻跟头" onclick="anToggle(this)">翻跟头</button>
+      <button type="button" class="an-chip" data-val="挥动翅膀" onclick="anToggle(this)">挥动翅膀</button>
+      <button type="button" class="an-chip" data-val="摇尾巴" onclick="anToggle(this)">摇尾巴</button>
+      <button type="button" class="an-chip" data-val="吃东西" onclick="anToggle(this)">吃东西</button>
+      <button type="button" class="an-chip" data-val="睡觉" onclick="anToggle(this)">睡觉</button>
+      <button type="button" class="an-chip" data-val="起床" onclick="anToggle(this)">起床</button>
+      <button type="button" class="an-chip" data-val="做鬼脸" onclick="anToggle(this)">做鬼脸</button>
+      <button type="button" class="an-chip" data-val="拍手" onclick="anToggle(this)">拍手</button>
+    </div>
+  </div>
+  <div>
+    <div class="an-label">场景 · 可多选</div>
+    <div class="an-row" data-group="scene" data-mode="multi">
+      <button type="button" class="an-chip on" data-val="彩虹发光" onclick="anToggle(this)">彩虹发光（默认）</button>
+      <button type="button" class="an-chip" data-val="云朵飘" onclick="anToggle(this)">云朵飘</button>
+      <button type="button" class="an-chip" data-val="星星闪" onclick="anToggle(this)">星星闪</button>
+      <button type="button" class="an-chip" data-val="泡泡飞" onclick="anToggle(this)">泡泡飞</button>
+      <button type="button" class="an-chip" data-val="花瓣飘" onclick="anToggle(this)">花瓣飘</button>
+      <button type="button" class="an-chip" data-val="花草摇" onclick="anToggle(this)">花草摇</button>
+      <button type="button" class="an-chip" data-val="太阳微笑" onclick="anToggle(this)">太阳微笑</button>
+      <button type="button" class="an-chip" data-val="月亮升起" onclick="anToggle(this)">月亮升起</button>
+      <button type="button" class="an-chip" data-val="下雪" onclick="anToggle(this)">下雪</button>
+      <button type="button" class="an-chip" data-val="下雨" onclick="anToggle(this)">下雨</button>
+      <button type="button" class="an-chip" data-val="落叶飘" onclick="anToggle(this)">落叶飘</button>
+      <button type="button" class="an-chip" data-val="萤火虫" onclick="anToggle(this)">萤火虫</button>
+      <button type="button" class="an-chip" data-val="海浪拍岸" onclick="anToggle(this)">海浪拍岸</button>
+      <button type="button" class="an-chip" data-val="烟雾缭绕" onclick="anToggle(this)">烟雾缭绕</button>
+      <button type="button" class="an-chip" data-val="极光" onclick="anToggle(this)">极光</button>
+    </div>
+  </div>
+  <div>
+    <div class="an-label">特效 · 可多选</div>
+    <div class="an-row" data-group="fx" data-mode="multi">
+      <button type="button" class="an-chip on" data-val="魔法粒子" onclick="anToggle(this)">魔法粒子（默认）</button>
+      <button type="button" class="an-chip" data-val="光斑" onclick="anToggle(this)">光斑</button>
+      <button type="button" class="an-chip" data-val="闪光" onclick="anToggle(this)">闪光</button>
+      <button type="button" class="an-chip" data-val="烟雾" onclick="anToggle(this)">烟雾</button>
+      <button type="button" class="an-chip" data-val="爱心飘" onclick="anToggle(this)">爱心飘</button>
+      <button type="button" class="an-chip" data-val="星光轨迹" onclick="anToggle(this)">星光轨迹</button>
+      <button type="button" class="an-chip" data-val="彩色纸屑" onclick="anToggle(this)">彩色纸屑</button>
+      <button type="button" class="an-chip" data-val="光环" onclick="anToggle(this)">光环</button>
+    </div>
+  </div>
+  <div>
+    <div class="an-label">镜头 · 可多选（不选也行）</div>
+    <div class="an-row" data-group="camera" data-mode="multi">
+      <button type="button" class="an-chip" data-val="推近" onclick="anToggle(this)">推近</button>
+      <button type="button" class="an-chip" data-val="拉远" onclick="anToggle(this)">拉远</button>
+      <button type="button" class="an-chip" data-val="环绕" onclick="anToggle(this)">环绕</button>
+      <button type="button" class="an-chip" data-val="平移" onclick="anToggle(this)">平移</button>
+      <button type="button" class="an-chip" data-val="轻晃" onclick="anToggle(this)">轻晃</button>
+      <button type="button" class="an-chip" data-val="俯冲" onclick="anToggle(this)">俯冲</button>
+      <button type="button" class="an-chip" data-val="旋转" onclick="anToggle(this)">旋转</button>
+      <button type="button" class="an-chip" data-val="定格" onclick="anToggle(this)">定格</button>
+    </div>
+  </div>
+  <div class="an-foot">
+    <button type="button" class="an-go" onclick="anSubmit()">用这些效果生成动画 ↗</button>
+    <span class="an-hint">点选即选好，再点生成，不用打字</span>
+  </div>
+</div>
+<style>
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.an-wrap { font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif); color: var(--foreground, #1f2328); font-size: 13px; line-height: 1.6; display: flex; flex-direction: column; gap: 10px; }
+.an-title { font-size: 14px; font-weight: 500; }
+.an-sub { font-size: 12px; color: var(--muted-foreground, #656d76); margin-top: 2px; }
+.an-label { font-size: 12px; color: var(--muted-foreground, #656d76); margin-bottom: 6px; }
+.an-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.an-chip { font-family: inherit; font-size: 12.5px; line-height: 1.5; padding: 5px 12px; border-radius: 999px; border: 0.5px solid var(--border, #d0d7de); background: var(--card, #ffffff); color: var(--foreground, #1f2328); cursor: pointer; }
+.an-chip.on { background: var(--status-info-surface, #e8f3ff); border-color: var(--status-info, #1f6feb); color: var(--status-info, #1f6feb); }
+.an-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.an-go { font-family: inherit; font-size: 13.5px; font-weight: 500; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--status-info, #1f6feb); background: var(--status-info-surface, #e8f3ff); color: var(--status-info, #1f6feb); cursor: pointer; }
+.an-hint { font-size: 12px; color: var(--muted-foreground, #656d76); }
+</style>
+<script>
+function anToggle(btn) {
+  btn.classList.toggle('on');
+}
+function anPicked(group) {
+  return Array.prototype.map.call(document.querySelectorAll('[data-group="' + group + '"] .an-chip.on'), function (c) { return c.dataset.val; });
+}
+function anSubmit() {
+  var a = anPicked('action'), s = anPicked('scene'), fx = anPicked('fx'), cam = anPicked('camera');
+  var parts = [];
+  if (a.length) parts.push('动作=' + a.join('、'));
+  if (s.length) parts.push('场景=' + s.join('、'));
+  if (fx.length) parts.push('特效=' + fx.join('、'));
+  if (cam.length) parts.push('镜头=' + cam.join('、'));
+  var text = '选好了动画效果：' + (parts.length ? parts.join('；') : '动作=挥手、眨眼；场景=彩虹发光；特效=魔法粒子') + '。请用这些效果生成动画。';
+  if (typeof sendPrompt === 'function') { sendPrompt(text); }
+}
+</script>

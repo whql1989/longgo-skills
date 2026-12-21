@@ -1,0 +1,98 @@
+<h2 class="sr-only">图片提示词选择器：点击选择风格、氛围、背景后一键生成卡通图</h2>
+<div class="sb-wrap">
+  <div class="sb-head">
+    <div class="sb-title">先选风格 / 氛围 / 背景</div>
+    <div class="sb-sub">风格选一个，氛围和背景可多选。带（默认）的已经选好，直接点生成也行。</div>
+  </div>
+  <div>
+    <div class="sb-label">风格 · 选一个</div>
+    <div class="sb-row" data-group="style" data-mode="single">
+      <button type="button" class="sb-chip on" data-val="童趣绘本" onclick="sbToggle(this)">童趣绘本（默认）</button>
+      <button type="button" class="sb-chip" data-val="日系动漫" onclick="sbToggle(this)">日系动漫</button>
+      <button type="button" class="sb-chip" data-val="Q版卡通" onclick="sbToggle(this)">Q版卡通</button>
+      <button type="button" class="sb-chip" data-val="美式卡通" onclick="sbToggle(this)">美式卡通</button>
+      <button type="button" class="sb-chip" data-val="皮克斯3D" onclick="sbToggle(this)">皮克斯3D</button>
+      <button type="button" class="sb-chip" data-val="黏土定格" onclick="sbToggle(this)">黏土定格</button>
+      <button type="button" class="sb-chip" data-val="水彩手绘" onclick="sbToggle(this)">水彩手绘</button>
+      <button type="button" class="sb-chip" data-val="漫画风" onclick="sbToggle(this)">漫画风</button>
+      <button type="button" class="sb-chip" data-val="像素风" onclick="sbToggle(this)">像素风</button>
+      <button type="button" class="sb-chip" data-val="油画风" onclick="sbToggle(this)">油画风</button>
+      <button type="button" class="sb-chip" data-val="中国水墨" onclick="sbToggle(this)">中国水墨</button>
+      <button type="button" class="sb-chip" data-val="低多边形" onclick="sbToggle(this)">低多边形</button>
+    </div>
+  </div>
+  <div>
+    <div class="sb-label">氛围 · 可多选</div>
+    <div class="sb-row" data-group="mood" data-mode="multi">
+      <button type="button" class="sb-chip" data-val="唯美" onclick="sbToggle(this)">唯美</button>
+      <button type="button" class="sb-chip" data-val="梦幻" onclick="sbToggle(this)">梦幻</button>
+      <button type="button" class="sb-chip" data-val="可爱" onclick="sbToggle(this)">可爱</button>
+      <button type="button" class="sb-chip" data-val="暖心" onclick="sbToggle(this)">暖心</button>
+      <button type="button" class="sb-chip" data-val="清新" onclick="sbToggle(this)">清新</button>
+      <button type="button" class="sb-chip" data-val="节日喜庆" onclick="sbToggle(this)">节日喜庆</button>
+      <button type="button" class="sb-chip" data-val="酷炫" onclick="sbToggle(this)">酷炫</button>
+      <button type="button" class="sb-chip" data-val="神秘" onclick="sbToggle(this)">神秘</button>
+      <button type="button" class="sb-chip on" data-val="明亮" onclick="sbToggle(this)">明亮（默认）</button>
+      <button type="button" class="sb-chip" data-val="柔和" onclick="sbToggle(this)">柔和</button>
+      <button type="button" class="sb-chip" data-val="童话" onclick="sbToggle(this)">童话</button>
+      <button type="button" class="sb-chip" data-val="温馨" onclick="sbToggle(this)">温馨</button>
+      <button type="button" class="sb-chip" data-val="活泼" onclick="sbToggle(this)">活泼</button>
+      <button type="button" class="sb-chip" data-val="安静" onclick="sbToggle(this)">安静</button>
+      <button type="button" class="sb-chip" data-val="复古" onclick="sbToggle(this)">复古</button>
+    </div>
+  </div>
+  <div>
+    <div class="sb-label">背景 · 可多选</div>
+    <div class="sb-row" data-group="background" data-mode="multi">
+      <button type="button" class="sb-chip on" data-val="蓝天白云" onclick="sbToggle(this)">蓝天白云（默认）</button>
+      <button type="button" class="sb-chip" data-val="星空" onclick="sbToggle(this)">星空</button>
+      <button type="button" class="sb-chip" data-val="糖果世界" onclick="sbToggle(this)">糖果世界</button>
+      <button type="button" class="sb-chip" data-val="森林" onclick="sbToggle(this)">森林</button>
+      <button type="button" class="sb-chip" data-val="海边" onclick="sbToggle(this)">海边</button>
+      <button type="button" class="sb-chip" data-val="花园" onclick="sbToggle(this)">花园</button>
+      <button type="button" class="sb-chip" data-val="太空" onclick="sbToggle(this)">太空</button>
+      <button type="button" class="sb-chip" data-val="雪山" onclick="sbToggle(this)">雪山</button>
+      <button type="button" class="sb-chip" data-val="城市" onclick="sbToggle(this)">城市</button>
+      <button type="button" class="sb-chip" data-val="彩虹" onclick="sbToggle(this)">彩虹</button>
+    </div>
+  </div>
+  <div class="sb-foot">
+    <button type="button" class="sb-go" onclick="sbSubmit()">用这组提示词生成卡通图 ↗</button>
+    <span class="sb-hint">点选即选好，再点生成，不用打字</span>
+  </div>
+</div>
+<style>
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sb-wrap { font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif); color: var(--foreground, #1f2328); font-size: 13px; line-height: 1.6; display: flex; flex-direction: column; gap: 10px; }
+.sb-title { font-size: 14px; font-weight: 500; }
+.sb-sub { font-size: 12px; color: var(--muted-foreground, #656d76); margin-top: 2px; }
+.sb-label { font-size: 12px; color: var(--muted-foreground, #656d76); margin-bottom: 6px; }
+.sb-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.sb-chip { font-family: inherit; font-size: 12.5px; line-height: 1.5; padding: 5px 12px; border-radius: 999px; border: 0.5px solid var(--border, #d0d7de); background: var(--card, #ffffff); color: var(--foreground, #1f2328); cursor: pointer; }
+.sb-chip.on { background: var(--status-info-surface, #e8f3ff); border-color: var(--status-info, #1f6feb); color: var(--status-info, #1f6feb); }
+.sb-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sb-go { font-family: inherit; font-size: 13.5px; font-weight: 500; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--status-info, #1f6feb); background: var(--status-info-surface, #e8f3ff); color: var(--status-info, #1f6feb); cursor: pointer; }
+.sb-hint { font-size: 12px; color: var(--muted-foreground, #656d76); }
+</style>
+<script>
+function sbToggle(btn) {
+  var row = btn.parentElement;
+  if (row.dataset.mode === 'single') {
+    row.querySelectorAll('.sb-chip').forEach(function (c) { c.classList.remove('on'); });
+    btn.classList.add('on');
+  } else {
+    btn.classList.toggle('on');
+  }
+}
+function sbPicked(group) {
+  return Array.prototype.map.call(document.querySelectorAll('[data-group="' + group + '"] .sb-chip.on'), function (c) { return c.dataset.val; });
+}
+function sbSubmit() {
+  var style = sbPicked('style'), mood = sbPicked('mood'), bg = sbPicked('background');
+  var text = '选好了图片提示词：风格=' + (style.length ? style.join('、') : '童趣绘本')
+    + '；氛围=' + (mood.length ? mood.join('、') : '明亮')
+    + '；背景=' + (bg.length ? bg.join('、') : '蓝天白云')
+    + '。请用这组提示词生成卡通图。';
+  if (typeof sendPrompt === 'function') { sendPrompt(text); }
+}
+</script>
