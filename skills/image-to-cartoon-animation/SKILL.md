@@ -5,7 +5,7 @@ display_name_en: MagicBrush
 description: "MagicBrush (by LongGo) — Turn any user-provided image — a child's drawing, a black-and-white sketch, a color illustration, a photo or a screenshot — into a colorful cartoon image first, then into a lively animation. This skill should be used when the user uploads/provides an image and asks to convert it to a cartoon/anime/illustration/chibi style, to colorize a black-and-white drawing, or to make an image move/animate/into a video. It orchestrates ImageGen (image-to-image cartoonization) and uses deterministic local camera motion for zero-video-credit clips; VideoGen is called only when a character action, scene motion or FX is selected. Anyone may use it — children and adults alike."
 description_zh: "神笔（龍行出品）——把用户提供的任意图片——小朋友自己画的画、黑白线稿、彩色插画、照片、截图都可以——先转成卡通图（黑白画自动上色，彩色图保留原色并美化），确认满意后再做成会动的动画。适用于『转卡通/动漫/插画/漫画/黏土/手绘风』『给黑白画上色』『把彩色照片/插画转成动漫并动起来』『让图片动起来/生成动画』等场景。技能编排 ImageGen（图生图卡通化+美化）；简单镜头由本地脚本确定性生成、0 视频积分，角色动作/场景/特效才调用 VideoGen。两阶段确认：先出卡通图，用户满意后再选择动画方式。不严格区分用户，小朋友和成人都能用。"
 description_en: "MagicBrush by LongGo — Convert any user-provided image (a child's drawing, black-and-white sketch, color illustration, photo or screenshot) into a colorful cartoon image, confirm it with the user, then animate it. Simple camera motion is rendered locally at zero video credits; VideoGen is used only for character/scene/FX performance. Two-stage gated pipeline: colorize black-and-white sources, preserve colors of color sources, and beautify every image. For kids and adults alike."
-version: 1.13.0
+version: 1.13.1
 author: wanghaoqinglong
 examples_zh: ["上传一张图片，转成卡通图，我确认满意后再做成动画", "上传孩子的画或照片，转成彩色卡通、动漫或绘本风", "上传宠物或风景照，做成 Q 版卡通并生成带特效的动画"]
 examples_en: ["Upload an image, turn it into a cartoon, then animate it after I confirm", "Upload a child's drawing or photo and turn it into a colorful cartoon, anime or storybook style", "Upload a pet or landscape photo, restyle it as chibi, then animate with special effects"]
@@ -258,7 +258,7 @@ All four export modes are local FFmpeg — 0 video credits, usually seconds. If 
 
 ## Embedded chip library（内嵌词库 — 只用来拼英文 prompt）
 
-> **⚠️ 这段词库只供你拼 ImageGen / VideoGen 的英文 prompt，绝对禁止把它整段输出到聊天。** 给用户的选择永远用 `templates/` 里的卡片模板渲染（见 "Clickable cards"）。**
+> **⚠️ 这段词库只供你拼 ImageGen / VideoGen 的英文 prompt，绝对禁止把它整段输出到聊天。** 给用户的选择永远用 `templates/` 里的卡片模板渲染（见 "Clickable cards"）。
 
 ### Stage 1 — IMAGE panel
 
