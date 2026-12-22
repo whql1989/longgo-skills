@@ -5,7 +5,7 @@ display_name_en: MagicBrush
 description: "MagicBrush (by LongGo) — Turn any user-provided image — a child's drawing, a black-and-white sketch, a color illustration, a photo or a screenshot — into a colorful cartoon image first, then into a lively animation. This skill should be used when the user uploads/provides an image and asks to convert it to a cartoon/anime/illustration/chibi style, to colorize a black-and-white drawing, or to make an image move/animate/into a video. It orchestrates ImageGen (image-to-image cartoonization) and uses deterministic local camera motion for zero-video-credit clips; VideoGen is called only when a character action, scene motion or FX is selected. Anyone may use it — children and adults alike."
 description_zh: "神笔（龍行出品）——把用户提供的任意图片——小朋友自己画的画、黑白线稿、彩色插画、照片、截图都可以——先转成卡通图（黑白画自动上色，彩色图保留原色并美化），确认满意后再做成会动的动画。适用于『转卡通/动漫/插画/漫画/黏土/手绘风』『给黑白画上色』『把彩色照片/插画转成动漫并动起来』『让图片动起来/生成动画』等场景。技能编排 ImageGen（图生图卡通化+美化）；简单镜头由本地脚本确定性生成、0 视频积分，角色动作/场景/特效才调用 VideoGen。两阶段确认：先出卡通图，用户满意后再选择动画方式。不严格区分用户，小朋友和成人都能用。"
 description_en: "MagicBrush by LongGo — Convert any user-provided image (a child's drawing, black-and-white sketch, color illustration, photo or screenshot) into a colorful cartoon image, confirm it with the user, then animate it. Simple camera motion is rendered locally at zero video credits; VideoGen is used only for character/scene/FX performance. Two-stage gated pipeline: colorize black-and-white sources, preserve colors of color sources, and beautify every image. For kids and adults alike."
-version: 1.12.0
+version: 1.13.0
 author: wanghaoqinglong
 examples_zh: ["上传一张图片，转成卡通图，我确认满意后再做成动画", "上传孩子的画或照片，转成彩色卡通、动漫或绘本风", "上传宠物或风景照，做成 Q 版卡通并生成带特效的动画"]
 examples_en: ["Upload an image, turn it into a cartoon, then animate it after I confirm", "Upload a child's drawing or photo and turn it into a colorful cartoon, anime or storybook style", "Upload a pet or landscape photo, restyle it as chibi, then animate with special effects"]
@@ -25,13 +25,14 @@ Both tools are **deferred tools**: load their schema with `ToolSearch`, then inv
 
 ### Clickable cards — never dump a numbered wall of text (MANDATORY)
 
-Children who cannot type use tappable cards and must not be forced to type. Users who can type may describe their own style or motion directly in chat; custom text takes priority over presets. **Every preset choice point is a tappable card, not a typed list.** Three ready-made card templates ship with this skill (in `templates/`, HTML fragments, self-contained CSS + JS):
+Children who cannot type use tappable cards and must not be forced to type. Users who can type may describe their own style or motion directly in chat; custom text takes priority over presets. **Every preset choice point is a tappable card, not a typed list.** Four ready-made card templates ship with this skill (in `templates/`, HTML fragments, self-contained CSS + JS):
 
 | Choice point | Template | What it renders |
 |---|---|---|
 | Two-option gate (after the cartoon image) | `templates/gate-options.html` | Two big buttons: **不满意，重做** / **满意，做动画** |
 | IMAGE panel (Stage 1) | `templates/panel-image.html` | 37 clickable chips (12 styles · 15 moods · 10 backgrounds), defaults pre-selected |
 | ANIMATION panel (Stage 2) | `templates/panel-animation.html` | 49 clickable chips + conflict table (10 primary actions single · 10 expression/part actions max 2 · 15 scenes max 2 · 8 FX max 2 · 6 camera single); camera defaults to 推近; no action is preselected |
+| Post-delivery gate (after the video) | `templates/gate-video.html` | Six buttons: **不满意重做 / 满意完成 / 转 GIF / 压缩视频 / 竖版 9:16 / 截封面**; exports are local, 0 video credits |
 
 Each template's buttons call `sendPrompt(...)`, which sends the user's pick back to you as a normal user message. When you receive a message that starts with 「选好了…」/「选项 1」/「选项 2」, that IS the user's answer — act on it directly, never ask them to confirm again.
 
@@ -85,9 +86,9 @@ Do NOT use for:
 5. **Never guess a model id.** Omit `model` unless the user names one.
 6. **One image per ImageGen call; one video per VideoGen call.** Independent images = parallel calls.
 7. **Audio: omit `generate_audio` on AI VideoGen calls by default.** The default model produces native audio automatically and rejects explicit audio control. Only set it (with a supporting model) when the user explicitly asks for sound or silence. Local light-motion clips are silent.
-8. **Deliver with `present_files`** — the cartoon image at Stage 1, the video at Stage 2.
+8. **Deliver with `present_files`** — the cartoon image at Stage 1, the video at Stage 2 — and render the matching gate card in the same reply (Stage 1: `gate-options.html`; Stage 2: `gate-video.html`). Never end a stage at "done" without its gate card.
 9. **ALWAYS compress the first frame before ANY VideoGen call — regardless of file size.** Do this unconditionally on the AI route: locally (no credits) re-encode the approved cartoon image to a ≤1200 px-wide JPEG (long side ≤1200, quality 3) and use THAT file as `first_frame`. Never pass the raw ImageGen PNG. Reason: VideoGen's tool layer throws `Maximum call stack size exceeded` on large PNGs well below the 5 MB limit (confirmed: a 4.25 MB PNG crashed repeatedly while its 1200 px / 140 KB JPEG version succeeded). The ≤5 MB rule is necessary but not sufficient — the real trigger is pixel data size, not byte size. The local light-motion path does not use VideoGen and skips this step.
-10. **EVERY PRESET CHOICE IS A TAPPABLE CARD — NEVER A NUMBERED TEXT LIST.** Use the card templates in `templates/` via the interactive widget tool: the first reply after receiving an image renders `templates/panel-image.html` (same message as the Stage 1 credit disclosure); the gate renders `templates/gate-options.html`; after option 2 the same reply renders `templates/panel-animation.html`. Follow the rendering priority in "Clickable cards" (widget → option-picker → minimal two-choice text fallback). **Printing the embedded chip library or a 1…50 numbered list into chat is a rule violation.** A 「选好了…」/「选项 1」/「选项 2」 message from the card is the user's answer — act on it directly. The ANIMATION card's limits are authoritative: one action, max 2 scenes, max 2 FX, one camera. Route by `方式=`: **本地轻动效** → local script only, never VideoGen; **AI 角色表演** → VideoGen once with only the selected action/scene/FX, then bake the camera locally. Map selected chips to English fragments before calling the tool.
+10. **EVERY PRESET CHOICE IS A TAPPABLE CARD — NEVER A NUMBERED TEXT LIST.** Use the card templates in `templates/` via the interactive widget tool: the first reply after receiving an image renders `templates/panel-image.html` (same message as the Stage 1 credit disclosure); the gate renders `templates/gate-options.html`; after option 2 the same reply renders `templates/panel-animation.html`; after the video is delivered the same reply renders `templates/gate-video.html`. Follow the rendering priority in "Clickable cards" (widget → option-picker → minimal two-choice text fallback). **Printing the embedded chip library or a 1…50 numbered list into chat is a rule violation.** A 「选好了…」/「选项 1」…「选项 6」 message from the card is the user's answer — act on it directly. The ANIMATION card's limits are authoritative: one primary action, max 2 expression actions, max 2 scenes, max 2 FX, one camera. Route by `方式=`: **本地轻动效** → local script only, never VideoGen; **AI 角色表演** → VideoGen once with only the selected action/scene/FX, then bake the camera locally. Map selected chips to English fragments before calling the tool. Post-delivery options 3–6 are local FFmpeg exports via `scripts/export_video.py` (0 video credits).
 11. **NO PASSTHROUGH — Stage 1 MUST visibly restyle the image.** The output must be a new, polished digital illustration in the chosen style: re-rendered lines and colors, paper/photo texture removed, background + lighting + details added. Keeping the source's white paper background, marker strokes or exact original look is a failure — report it honestly and let the user tap 不满意，重做; do not auto-regenerate. **Use the target output ratio, default 16:9; recompose the scene without cutting off the subject or important content.**
 12. **SELF-CHECK STAGE 1 RESULT — NEVER AUTO-RETRY.** After ImageGen returns, inspect whether it is still just the original cleaned up (paper/photo background, marker strokes, unchanged medium) or whether the subject/important content is obviously cut off. A ratio difference from the source is not a failure. **Do NOT call ImageGen again automatically under any circumstance.** Deliver the returned image with an honest one-line note if it has a visible problem, then let the user tap **不满意，重做** to spend credits on a regeneration. No silent retry, no extra credit spend.
 13. **CUSTOM TEXT IN CHAT IS ALWAYS ALLOWED AND HAS TOP PRIORITY.** At both Stage 1 and Stage 2, if the user types a description instead of tapping chips, use that description directly. Selected chips may supplement it only when they do not conflict. If the user's text conflicts with defaults or selected chips, the user's text wins. Never force the user back into the card or require them to select chips after giving a custom description.
@@ -184,9 +185,24 @@ Run only after the user picks **选项 2：满意，做动画**. In the **same r
    ```
    Deliver the camera-baked MP4. If this local step fails, deliver the original video and say plainly that the camera effect was not applied. Do not claim the camera worked if it was not baked.
 
-### Step 3 — Deliver
+### Step 3 — Deliver + post-delivery gate
 
-Call `present_files` with the video. Keep the reply short and upbeat.
+Call `present_files` with the finished video. Keep the reply short and upbeat. **In the SAME reply, render `templates/gate-video.html` via the interactive widget tool** (verbatim) — never end the flow at "done". The card offers six options and sends back 「选项 N：…」. Route strictly by the returned option; do not fall back to a plain text list.
+
+1. **不满意，重新选效果** → in the same reply, render `templates/panel-animation.html` again. The user re-picks (or taps generate with defaults) and the animation is regenerated. **Credit rule:** if the previous clip was the 本地轻动效 route, redoing stays 0 video credits; if it was the AI 角色表演 route, redoing calls VideoGen again and costs ~50–100 credits — the card already states this, so a tap counts as consent. Never redo a paid AI clip on silence.
+2. **就这样，完成** → end the flow. No extra tool call.
+3. **转成 GIF** → run the local export script (0 video credits):
+   ```bash
+   python scripts/export_video.py --input "<video>" --output "<workspace>/generated-videos/<name>.gif" --mode gif --width 480
+   ```
+   Deliver the GIF with `present_files`.
+4. **压缩视频** → same script, `--mode compress --width 720`; deliver the smaller MP4.
+5. **改成竖版 9:16** → same script, `--mode vertical`; produces a 720×1280 MP4 with a blurred background fill (whole frame kept, no cropping of the subject). Deliver it.
+6. **截一张封面图** → same script, `--mode cover`; delivers a PNG still from the middle of the clip.
+
+All four export modes are local FFmpeg — 0 video credits, usually seconds. If `export_video.py` fails (missing Pillow/FFmpeg or encoding error), report the error honestly; do NOT quietly call VideoGen to "make up for it". Do not claim an export succeeded unless the output file exists.
+
+**After any post-delivery option is handled, render `templates/gate-video.html` again** so the user can pick another action or finish — except 【就这样，完成】, which ends the flow.
 
 ## Defaults (user can override)
 
@@ -218,6 +234,7 @@ Call `present_files` with the video. Keep the reply short and upbeat.
 - **First frame over 5 MB rejected**: you skipped compression — compress to a 1200 px JPEG and retry with the compressed path.
 - **Local motion script fails (missing Pillow/FFmpeg or encoding error)**: report the error honestly. Do NOT silently switch to VideoGen — ask before spending credits.
 - **VideoGen generation fails**: report the error honestly, do not fabricate a path, and do not auto-retry a paid call without confirmation.
+- **Post-delivery export fails (gif/compress/vertical/cover)**: report the error honestly, do NOT fabricate a file or silently call VideoGen. Keep the delivered video intact.
 - **Stage 1 output looks identical to the source or obviously cuts off the subject**: follow hard rule 12 — do NOT auto-retry. Deliver it with a brief honest note and let the user tap **不满意，重做**.
 - **User declines the credit cost**: stop. Do not generate. Offer local light motion (0 video credits) or Stage 1 only.
 - **Unsafe request**: refuse with the friendly wording in `references/child-safety.md`.
@@ -228,11 +245,13 @@ Call `present_files` with the video. Keep the reply short and upbeat.
 - `references/cartoon-styles.md` — style library, colorization/beautification rules, prompt templates (必读 before Stage 1).
 - `references/animation-prompts.md` — AI-path motion recipes, selection limits, camera table and parameter notes (必读 before Stage 2).
 - `scripts/make_motion.py` — deterministic local camera motion for images (local path) and camera baking for generated videos (AI path); 0 video credits.
+- `scripts/export_video.py` — local zero-credit post-processing of a finished video: `gif` / `compress` / `vertical` (9:16) / `cover` (still PNG)，via FFmpeg.
 - `references/prompt-chips.md` — duplicate backup of the chip library (the full library is embedded at the end of this file — use the embedded one; never print it into chat).
 - `templates/gate-options.html` — two-button gate card (不满意，重做 / 满意，做动画)。Render verbatim via the interactive widget tool.
 - `templates/panel-image.html` — IMAGE chip card (37 chips, image defaults pre-selected)。Render verbatim.
 - `templates/panel-animation.html` — ANIMATION chip card (49 chips + conflict table; primary action single, expression/part actions max 2, scene/FX max 2, camera single; only camera 推近 preselected)。Render verbatim.
-- All three templates call `sendPrompt(...)` on tap — the returned 「选好了…」/「选项 1」/「选项 2」 message is the user's answer.
+- `templates/gate-video.html` — post-delivery six-button gate (不满意重做 / 满意完成 / 转 GIF / 压缩视频 / 竖版 9:16 / 截封面)。Render verbatim in the same reply as the delivered video.
+- All four templates call `sendPrompt(...)` on tap — the returned 「选好了…」/「选项 1」…「选项 6」 message is the user's answer.
 - The two chip cards hold selection state in JS as the single source of truth, repaint their chips from that state via `btn.parentElement`, show a live 「已选：…」 summary, enforce selection limits, and send only the actual picks. **Render them verbatim — do not rewrite their `<script>` blocks**; a rewritten/omitted script, or any global-scope DOM query, is what caused picks to be lost.
 
 ---

@@ -45,7 +45,7 @@ longgo-skills/
 
 | 技术 name | 显示名 | 品类 | 版本 |
 |---|---|---|---|
-| `image-to-cartoon-animation` | 神笔 / MagicBrush | 儿童趣味 | 1.12.0 |
+| `image-to-cartoon-animation` | 神笔 / MagicBrush | 儿童趣味 | 1.13.0 |
 | `api-to-testcases` | 接口用例 / API Cases | 成人生产力 | 1.1.1 |
 
 ## 新电脑起步（接上进度）

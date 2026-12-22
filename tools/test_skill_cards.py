@@ -309,6 +309,43 @@ const emoteOnly = loadCard('panel-animation.html');
 click(emoteOnly, 'emote', '眨眼');
 assert.strictEqual(emoteOnly.root.querySelector('#an-selected').textContent, '已选：方式：AI 角色表演（约 50–100 积分 / 5 秒） ｜ 表情动作：眨眼 ｜ 镜头：推近');
 
+// ---- Post-delivery gate card (gate-video.html) ----
+function clickByText(card, label) {
+  const btn = card.root.querySelectorAll('button').find(el => el.textContent.indexOf(label) >= 0);
+  assert(btn, `missing gate button: ${label}`);
+  const handler = btn.raw.attrs.onclick;
+  assert(handler && /^\w+\(this\)$/.test(handler), `unexpected onclick: ${handler}`);
+  card.context[handler.slice(0, handler.indexOf('('))](btn);
+  return btn;
+}
+const gateBtnCount = loadCard('gate-video.html').root.querySelectorAll('button').length;
+assert.strictEqual(gateBtnCount, 6, 'gate-video must have exactly 6 buttons');
+
+const gateRedo = loadCard('gate-video.html');
+clickByText(gateRedo, '不满意，重新选效果');
+assert.strictEqual(gateRedo.sent[0], '选项 1：不满意，重新选效果。请弹出动画提示词面板重新选择；本地重做 0 积分，AI 角色表演重做会再花约 50–100 积分。');
+assert.strictEqual(gateRedo.root.querySelector('#gv-selected').textContent, '已选：不满意，重新选效果');
+
+const gateDone = loadCard('gate-video.html');
+clickByText(gateDone, '就这样，完成');
+assert.strictEqual(gateDone.sent[0], '选项 2：满意，完成。动画已交付，流程结束。');
+
+const gateGif = loadCard('gate-video.html');
+clickByText(gateGif, '转成 GIF');
+assert.strictEqual(gateGif.sent[0], '选项 3：转成 GIF。请用本地脚本把刚才的动画导出成 GIF，0 视频积分。');
+
+const gateCompress = loadCard('gate-video.html');
+clickByText(gateCompress, '压缩视频');
+assert.strictEqual(gateCompress.sent[0], '选项 4：压缩视频。请用本地脚本压缩刚才的动画，0 视频积分。');
+
+const gateVertical = loadCard('gate-video.html');
+clickByText(gateVertical, '改成竖版 9:16');
+assert.strictEqual(gateVertical.sent[0], '选项 5：改成竖版 9:16。请用本地脚本把刚才的动画转成竖版，0 视频积分。');
+
+const gateCover = loadCard('gate-video.html');
+clickByText(gateCover, '截一张封面图');
+assert.strictEqual(gateCover.sent[0], '选项 6：截一张封面图。请用本地脚本从刚才的动画截一帧封面图，0 视频积分。');
+
 console.log(JSON.stringify({
   image_default: 'PASS',
   image_custom: 'PASS (Q版卡通 + 童话 + 海边)',
@@ -322,7 +359,9 @@ console.log(JSON.stringify({
   animation_scene_max2: 'PASS',
   animation_fx_max2: 'PASS',
   animation_camera_single: 'PASS',
-  animation_ai_custom: 'PASS (伸懒腰 + 花草摇/云朵飘 + 魔法粒子 + 旋转)'
+  animation_ai_custom: 'PASS (伸懒腰 + 花草摇/云朵飘 + 魔法粒子 + 旋转)',
+  gate_video_6_buttons: 'PASS',
+  gate_video_all_options: 'PASS (1-6 exact prompts)'
 }));
 """
 
@@ -335,7 +374,7 @@ def parse_template(path: Path):
 
 
 def main():
-    fixtures = {name: parse_template(TEMPLATES / name) for name in ("panel-image.html", "panel-animation.html")}
+    fixtures = {name: parse_template(TEMPLATES / name) for name in ("panel-image.html", "panel-animation.html", "gate-video.html")}
     result = subprocess.run(
         ["node", "-e", NODE_RUNNER],
         input=json.dumps(fixtures, ensure_ascii=False),

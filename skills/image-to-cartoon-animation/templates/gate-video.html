@@ -1,0 +1,54 @@
+<h2 class="sr-only">动画做好了：不满意重做、满意完成、转 GIF、压缩视频、竖版 9:16、截封面</h2>
+<div class="gv-wrap">
+  <div class="gv-title">动画做好了，还想做点什么？点一下就行</div>
+  <div class="gv-row">
+    <button type="button" class="gv-btn gv-ghost" onclick="gvPick(this)">不满意，重新选效果 ↗</button>
+  </div>
+  <div class="gv-sep">满意的话，可以顺手处理一下</div>
+  <div class="gv-row">
+    <button type="button" class="gv-btn gv-main" onclick="gvPick(this)">就这样，完成</button>
+    <button type="button" class="gv-btn gv-ghost" onclick="gvPick(this)">转成 GIF</button>
+    <button type="button" class="gv-btn gv-ghost" onclick="gvPick(this)">压缩视频</button>
+  </div>
+  <div class="gv-row">
+    <button type="button" class="gv-btn gv-ghost" onclick="gvPick(this)">改成竖版 9:16</button>
+    <button type="button" class="gv-btn gv-ghost" onclick="gvPick(this)">截一张封面图</button>
+  </div>
+  <div class="gv-hint" id="gv-selected">不满意可重选效果；本地重做 0 积分，AI 角色表演重做会再花约 50–100 积分。</div>
+</div>
+<style>
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.gv-wrap { font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif); color: var(--foreground, #1f2328); background: var(--card, #ffffff); border: 0.5px solid var(--border, #d0d7de); border-radius: 14px; padding: 16px 18px; }
+.gv-title { font-size: 14px; font-weight: 500; margin-bottom: 12px; }
+.gv-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.gv-sep { font-size: 12px; color: var(--muted-foreground, #656d76); margin-top: 14px; }
+.gv-btn { flex: 1 1 130px; min-height: 44px; padding: 10px 14px; border-radius: 12px; font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1.4; cursor: pointer; }
+.gv-ghost { background: var(--card, #ffffff); color: var(--foreground, #1f2328); border: 0.5px solid var(--border, #d0d7de); }
+.gv-main { background: var(--status-info-surface, #e8f3ff); color: var(--status-info, #1f6feb); border: 1px solid var(--status-info, #1f6feb); }
+.gv-hint { font-size: 12px; color: var(--muted-foreground, #656d76); margin-top: 12px; }
+</style>
+<script>
+function gvPick(btn) {
+  var label = btn.textContent.replace('↗', '').trim();
+  var text;
+  if (label === '不满意，重新选效果') {
+    text = '选项 1：不满意，重新选效果。请弹出动画提示词面板重新选择；本地重做 0 积分，AI 角色表演重做会再花约 50–100 积分。';
+  } else if (label === '就这样，完成') {
+    text = '选项 2：满意，完成。动画已交付，流程结束。';
+  } else if (label === '转成 GIF') {
+    text = '选项 3：转成 GIF。请用本地脚本把刚才的动画导出成 GIF，0 视频积分。';
+  } else if (label === '压缩视频') {
+    text = '选项 4：压缩视频。请用本地脚本压缩刚才的动画，0 视频积分。';
+  } else if (label === '改成竖版 9:16') {
+    text = '选项 5：改成竖版 9:16。请用本地脚本把刚才的动画转成竖版，0 视频积分。';
+  } else if (label === '截一张封面图') {
+    text = '选项 6：截一张封面图。请用本地脚本从刚才的动画截一帧封面图，0 视频积分。';
+  } else {
+    text = '动画选项：' + label;
+  }
+  var hint = btn.parentElement && btn.parentElement.parentElement
+    ? btn.parentElement.parentElement.querySelector('#gv-selected') : null;
+  if (hint) { hint.textContent = '已选：' + label; }
+  if (typeof sendPrompt === 'function') { sendPrompt(text); }
+}
+</script>
