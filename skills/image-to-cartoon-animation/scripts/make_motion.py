@@ -84,34 +84,57 @@ def ease(t: float) -> float:
 
 
 def render_camera(base: Image.Image, out_size: tuple[int, int], camera: str, t: float) -> Image.Image:
+    """Render one frame. Zoom 1.0 always means the FULL source framing.
+
+    `base` is the source fitted to an overscan canvas (1.35x output, except for
+    `none`). A crop of width `sw / zoom` therefore shows `1 / zoom` of the
+    source. Earlier versions cropped a fixed `w x h` window for pan/shake/
+    rotate/none, which silently zoomed the picture in by 1.35x and cut off the
+    edges. All cameras below share the same zoom model now.
+    """
     w, h = out_size
     sw, sh = base.size
     cx, cy = sw / 2.0, sh / 2.0
-    box = [cx - w / 2.0, cy - h / 2.0, cx + w / 2.0, cy + h / 2.0]
+
+    def box_for(zoom: float) -> list[float]:
+        bw, bh = sw / zoom, sh / zoom
+        return [cx - bw / 2.0, cy - bh / 2.0, cx + bw / 2.0, cy + bh / 2.0]
+
+    box = box_for(1.0)
 
     if camera == "push_in":
-        zoom = 1.0 + 0.12 * ease(t)
-        bw, bh = sw / zoom, sh / zoom
-        box = [cx - bw / 2.0, cy - bh / 2.0, cx + bw / 2.0, cy + bh / 2.0]
+        box = box_for(1.0 + 0.12 * ease(t))
     elif camera == "pull_out":
-        zoom = 1.12 - 0.12 * ease(t)
-        bw, bh = sw / zoom, sh / zoom
-        box = [cx - bw / 2.0, cy - bh / 2.0, cx + bw / 2.0, cy + bh / 2.0]
+        box = box_for(1.12 - 0.12 * ease(t))
     elif camera in ("pan_left", "pan_right"):
-        margin_x = (sw - w) / 2.0
+        zoom = 1.15  # leave a 15% travel margin so neither end cuts the subject
+        bw, bh = sw / zoom, sh / zoom
+        margin_x = (sw - bw) / 2.0
         direction = 1.0 if camera == "pan_left" else -1.0
         shift = direction * margin_x * (1.0 - 2.0 * ease(t))
-        box = [cx - w / 2.0 + shift, cy - h / 2.0, cx + w / 2.0 + shift, cy + h / 2.0]
+        box = [cx - bw / 2.0 + shift, cy - bh / 2.0, cx + bw / 2.0 + shift, cy + bh / 2.0]
     elif camera == "shake":
-        dx = w * 0.010 * math.sin(2.0 * math.pi * t * 2.5)
-        dy = h * 0.009 * math.sin(2.0 * math.pi * t * 3.2)
-        box = [cx - w / 2.0 + dx, cy - h / 2.0 + dy, cx + w / 2.0 + dx, cy + h / 2.0 + dy]
+        zoom = 1.04  # small margin for the jitter; framing stays near the full image
+        bw, bh = sw / zoom, sh / zoom
+        dx = bw * 0.010 * math.sin(2.0 * math.pi * t * 2.5)
+        dy = bh * 0.009 * math.sin(2.0 * math.pi * t * 3.2)
+        box = [cx - bw / 2.0 + dx, cy - bh / 2.0 + dy, cx + bw / 2.0 + dx, cy + bh / 2.0 + dy]
     elif camera == "rotate":
+        zoom = 1.12  # margin so the 3-degree rotation never exposes black corners
+        bw, bh = sw / zoom, sh / zoom
         angle = -3.0 + 6.0 * ease(t)
         rotated = base.rotate(angle, resample=Image.Resampling.BICUBIC, expand=False)
-        return rotated.crop((int(cx - w / 2), int(cy - h / 2), int(cx + w / 2), int(cy + h / 2))).resize((w, h), Image.Resampling.LANCZOS)
+        return rotated.crop((
+            int(round(cx - bw / 2.0)), int(round(cy - bh / 2.0)),
+            int(round(cx + bw / 2.0)), int(round(cy + bh / 2.0)),
+        )).resize((w, h), Image.Resampling.LANCZOS)
 
     return base.crop(tuple(int(round(v)) for v in box)).resize((w, h), Image.Resampling.LANCZOS)
+
+
+def overscan_factor(camera: str) -> float:
+    """`none` needs no overscan; all moving cameras need a 1.35x canvas."""
+    return 1.0 if camera == "none" else 1.35
 
 
 def encoder_cmd(ffmpeg: str, output: Path, out_size: tuple[int, int], audio_source: Path | None) -> list[str]:
@@ -132,7 +155,8 @@ def write_image_frames(ffmpeg: str, source: Path, output: Path, camera: str, dur
     img = Image.open(source).convert("RGB")
     out_size = target_size(*img.size)
     w, h = out_size
-    sw, sh = int(round(w * 1.35 / 2)) * 2, int(round(h * 1.35 / 2)) * 2
+    factor = overscan_factor(camera)
+    sw, sh = int(round(w * factor / 2)) * 2, int(round(h * factor / 2)) * 2
     base = ImageOps.fit(img, (sw, sh), method=Image.Resampling.LANCZOS)
     total = max(2, int(round(duration * FPS)))
     proc = subprocess.Popen(encoder_cmd(ffmpeg, output, out_size, None), stdin=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -155,8 +179,12 @@ def write_image_frames(ffmpeg: str, source: Path, output: Path, camera: str, dur
 def write_video_frames(ffmpeg: str, source: Path, output: Path, camera: str, duration: float) -> None:
     src_w, src_h = probe_video_size(source, ffmpeg)
     out_size = target_size(src_w, src_h)
+    # Never fake-upscale an AI clip: keeping the source resolution is sharper.
+    if src_w <= out_size[0] and src_h <= out_size[1]:
+        out_size = (src_w - src_w % 2, src_h - src_h % 2)
     w, h = out_size
-    sw, sh = int(round(w * 1.35 / 2)) * 2, int(round(h * 1.35 / 2)) * 2
+    factor = overscan_factor(camera)
+    sw, sh = int(round(w * factor / 2)) * 2, int(round(h * factor / 2)) * 2
     total = max(2, int(round(duration * FPS)))
     frame_bytes = sw * sh * 3
     decoder = subprocess.Popen(

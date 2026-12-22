@@ -52,7 +52,7 @@ def build_one(skill_dir: Path) -> Path:
             sub = skill_dir / d
             if sub.is_dir():
                 for f in sorted(sub.rglob("*")):
-                    if f.is_file():
+                    if f.is_file() and f.name != "__pycache__" and f.suffix != ".pyc":
                         z.write(f, f"{name}/{d}/{f.relative_to(sub).as_posix()}")
         # 根目录其他白名单文件（如 LICENSE 等，排除 README/assets）
         for f in sorted(skill_dir.iterdir()):

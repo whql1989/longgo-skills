@@ -67,13 +67,13 @@ Scene and FX fragments are in SKILL.md's embedded chip library. Use at most two 
 
 When both groups are used, keep the hierarchy explicit: one dominant whole-body action, the expression actions phrased as small accents ("... while blinking and waving one hand"), never as competing main actions.
 
-## AI prompt template (no camera instruction)
+## AI prompt template (locked-off camera instruction only)
 
 ```
-Animate image 1 with [ONE PRIMARY ACTION fragment]. [UP TO 2 EXPRESSION/PART fragments, worded as secondary accents: "while ..."]. [UP TO 2 SCENE fragments]. [UP TO 2 FX fragments]. Make the single main action clear and expressive; expression/part actions are small secondary accents that must never replace or dilute the main action; supporting elements move naturally without adding any new action. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. [USER FREE TEXT — top priority; do not override the camera, which is baked locally] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
+Animate image 1 with [ONE PRIMARY ACTION fragment]. [UP TO 2 EXPRESSION/PART fragments, worded as secondary accents: "while ..."]. [UP TO 2 SCENE fragments]. [UP TO 2 FX fragments]. Make the single main action clear and expressive; expression/part actions are small secondary accents that must never replace or dilute the main action; supporting elements move naturally without adding any new action. Keep the same character, colors and cartoon style of image 1 consistent throughout. Smooth, stable motion. Cheerful, playful mood. Static locked-off camera — no camera movement, no zoom, no pan, no rotation; the camera move is baked locally after generation. [USER FREE TEXT — top priority; do not override the camera, which is baked locally] Child-friendly, cheerful and safe. No violence, no scary or disturbing imagery, no adult content, no dangerous actions, no realistic likeness of real children.
 ```
 
-Do not write camera phrases such as push-in, pan, rotate or orbit into the VideoGen prompt. Camera is applied after generation by `scripts/make_motion.py`.
+Do not write the selected camera move (push-in, pull-out, pan, rotate, orbit) into the VideoGen prompt. Do include the static locked-off camera line so the model does not add its own move. Camera is applied after generation by `scripts/make_motion.py`. Baking keeps the AI clip's original resolution instead of fake-upscaling it.
 
 Example — 主要动作 伸懒腰 + 表情 眨眼 + 花草摇 + 魔法粒子 + 镜头旋转:
 
@@ -89,12 +89,15 @@ Example — expression only (no primary action): 眨眼 + 挥手 → "Animate im
 
 | Card chip | Script code | Deterministic effect |
 |---|---|---|
-| 推近 | `push_in` | smooth 12% push-in |
-| 拉远 | `pull_out` | smooth 12% pull-out |
-| 平移 | `pan_left` | horizontal pan within overscan |
-| 旋转 | `rotate` | gentle −3° to +3° roll |
-| 轻晃 | `shake` | subtle deterministic handheld sway |
-| 不运镜 | `none` | no camera movement |
+| 推近 | `push_in` | 1.00x → 1.12x push-in; starts at the full original framing |
+| 拉远 | `pull_out` | 1.12x → 1.00x pull-out; ends at the full original framing |
+| 平移 | `pan_left` | 1.15x framing, 15% width travel, subject stays visible at both ends |
+| 旋转 | `rotate` | 1.12x framing, −3° → +3° roll, no exposed black corners |
+| 轻晃 | `shake` | 1.04x framing, ±1% handheld sway, no drift |
+| 不运镜 | `none` | no camera movement and **no crop / no enlargement** — the output framing equals the approved image |
+
+
+All cameras share one zoom model: **zoom 1.0 = the full source framing**. Only moving cameras use a 1.35x overscan canvas, and their crop width is `canvas_width / zoom`. Never crop a fixed output-size window out of the overscan canvas — that silently enlarged the picture by 1.35x and cut off the edges (v1.10.0 bug).
 
 These are 2D transforms, not true 3D camera moves. 环绕, 俯冲 and 定格 are intentionally removed from the card because they cannot be guaranteed by the local renderer.
 
@@ -103,7 +106,7 @@ These are 2D transforms, not true 3D camera moves. 环绕, 俯冲 and 定格 are
 | Parameter | Rule |
 |---|---|
 | `first_frame` | REQUIRED — approved cartoon image, **≤5 MB**; compress locally to ≤1200 px JPEG if needed. Cannot be combined with `reference_*`. |
-| `prompt` | Up to 1 primary action + up to 2 expression actions + up to 2 scenes + up to 2 FX + child-safety guardrail. No camera phrase. Refer to the frame as "image 1". |
+| `prompt` | Up to 1 primary action + up to 2 expression actions + up to 2 scenes + up to 2 FX + mandatory static-camera line + child-safety guardrail. Do NOT describe the selected camera move. Refer to the frame as "image 1". |
 | `duration` | 5 s by default. |
 | `aspect_ratio` | OMIT with first frame. |
 | `generate_audio` | OMIT by default; default model rejects explicit audio control. |
