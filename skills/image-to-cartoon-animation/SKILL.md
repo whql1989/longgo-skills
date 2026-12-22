@@ -5,7 +5,7 @@ display_name_en: MagicBrush
 description: "MagicBrush (by LongGo) — Turn any user-provided image — a child's drawing, a black-and-white sketch, a color illustration, a photo or a screenshot — into a colorful cartoon image first, then into a lively animation. This skill should be used when the user uploads/provides an image and asks to convert it to a cartoon/anime/illustration/chibi style, to colorize a black-and-white drawing, or to make an image move/animate/into a video. It orchestrates ImageGen (image-to-image cartoonization) and uses deterministic local camera motion for zero-video-credit clips; VideoGen is called only when a character action, scene motion or FX is selected. Anyone may use it — children and adults alike."
 description_zh: "神笔（龍行出品）——把用户提供的任意图片——小朋友自己画的画、黑白线稿、彩色插画、照片、截图都可以——先转成卡通图（黑白画自动上色，彩色图保留原色并美化），确认满意后再做成会动的动画。适用于『转卡通/动漫/插画/漫画/黏土/手绘风』『给黑白画上色』『把彩色照片/插画转成动漫并动起来』『让图片动起来/生成动画』等场景。技能编排 ImageGen（图生图卡通化+美化）；简单镜头由本地脚本确定性生成、0 视频积分，角色动作/场景/特效才调用 VideoGen。两阶段确认：先出卡通图，用户满意后再选择动画方式。不严格区分用户，小朋友和成人都能用。"
 description_en: "MagicBrush by LongGo — Convert any user-provided image (a child's drawing, black-and-white sketch, color illustration, photo or screenshot) into a colorful cartoon image, confirm it with the user, then animate it. Simple camera motion is rendered locally at zero video credits; VideoGen is used only for character/scene/FX performance. Two-stage gated pipeline: colorize black-and-white sources, preserve colors of color sources, and beautify every image. For kids and adults alike."
-version: 1.13.1
+version: 1.13.2
 author: wanghaoqinglong
 examples_zh: ["上传一张图片，转成卡通图，我确认满意后再做成动画", "上传孩子的画或照片，转成彩色卡通、动漫或绘本风", "上传宠物或风景照，做成 Q 版卡通并生成带特效的动画"]
 examples_en: ["Upload an image, turn it into a cartoon, then animate it after I confirm", "Upload a child's drawing or photo and turn it into a colorful cartoon, anime or storybook style", "Upload a pet or landscape photo, restyle it as chibi, then animate with special effects"]
@@ -86,7 +86,7 @@ Do NOT use for:
 5. **Never guess a model id.** Omit `model` unless the user names one.
 6. **One image per ImageGen call; one video per VideoGen call.** Independent images = parallel calls.
 7. **Audio: omit `generate_audio` on AI VideoGen calls by default.** The default model produces native audio automatically and rejects explicit audio control. Only set it (with a supporting model) when the user explicitly asks for sound or silence. Local light-motion clips are silent.
-8. **Deliver with `present_files`** — the cartoon image at Stage 1, the video at Stage 2 — and render the matching gate card in the same reply (Stage 1: `gate-options.html`; Stage 2: `gate-video.html`). Never end a stage at "done" without its gate card.
+8. **Deliver the file FIRST, then the gate card LAST — order matters.** In the same reply, call `present_files` to deliver the cartoon image (Stage 1) or the video (Stage 2) **before** rendering the matching gate card (Stage 1: `gate-options.html`; Stage 2: `gate-video.html`). **The gate card must be the LAST tool call/output in the reply so it appears BELOW the delivered file** — chat renders tool output in call order; putting the card before `present_files` inverts the order and is a rule violation. Never end a stage at "done" without its gate card.
 9. **ALWAYS compress the first frame before ANY VideoGen call — regardless of file size.** Do this unconditionally on the AI route: locally (no credits) re-encode the approved cartoon image to a ≤1200 px-wide JPEG (long side ≤1200, quality 3) and use THAT file as `first_frame`. Never pass the raw ImageGen PNG. Reason: VideoGen's tool layer throws `Maximum call stack size exceeded` on large PNGs well below the 5 MB limit (confirmed: a 4.25 MB PNG crashed repeatedly while its 1200 px / 140 KB JPEG version succeeded). The ≤5 MB rule is necessary but not sufficient — the real trigger is pixel data size, not byte size. The local light-motion path does not use VideoGen and skips this step.
 10. **EVERY PRESET CHOICE IS A TAPPABLE CARD — NEVER A NUMBERED TEXT LIST.** Use the card templates in `templates/` via the interactive widget tool: the first reply after receiving an image renders `templates/panel-image.html` (same message as the Stage 1 credit disclosure); the gate renders `templates/gate-options.html`; after option 2 the same reply renders `templates/panel-animation.html`; after the video is delivered the same reply renders `templates/gate-video.html`. Follow the rendering priority in "Clickable cards" (widget → option-picker → minimal two-choice text fallback). **Printing the embedded chip library or a 1…50 numbered list into chat is a rule violation.** A 「选好了…」/「选项 1」…「选项 6」 message from the card is the user's answer — act on it directly. The ANIMATION card's limits are authoritative: one primary action, max 2 expression actions, max 2 scenes, max 2 FX, one camera. Route by `方式=`: **本地轻动效** → local script only, never VideoGen; **AI 角色表演** → VideoGen once with only the selected action/scene/FX, then bake the camera locally. Map selected chips to English fragments before calling the tool. Post-delivery options 3–6 are local FFmpeg exports via `scripts/export_video.py` (0 video credits).
 11. **NO PASSTHROUGH — Stage 1 MUST visibly restyle the image.** The output must be a new, polished digital illustration in the chosen style: re-rendered lines and colors, paper/photo texture removed, background + lighting + details added. Keeping the source's white paper background, marker strokes or exact original look is a failure — report it honestly and let the user tap 不满意，重做; do not auto-regenerate. **Use the target output ratio, default 16:9; recompose the scene without cutting off the subject or important content.**
@@ -126,11 +126,11 @@ If intent is ambiguous, start with Stage 1 only and ask once: "先帮你转成�
    - Do NOT set `model`.
 3. **Self-check the result (mandatory, hard rule 12):** inspect it, but **never auto-retry**. A ratio difference is expected; if it is still a passthrough/cleanup copy or obviously cut off, deliver it with a brief honest note and let the user choose **不满意，重做**.
 4. Capture the returned image path → the cartoon image.
-5. **Deliver it immediately with `present_files` and STOP** — show the two-option gate (Step 1.5). Do not call VideoGen.
+5. **Deliver it immediately with `present_files` FIRST, THEN render the gate (Step 1.5) LAST in the same reply**, so the card appears below the image. Do not call VideoGen.
 
 ### Step 1.5 — Confirmation gate (mandatory — a two-button card)
 
-Show the cartoon image and render `templates/gate-options.html` — two big buttons, nothing else:
+**After** delivering the cartoon image with `present_files`, render `templates/gate-options.html` as the **last** action in the reply (card below the image) — two big buttons, nothing else:
 
 - **不满意，重做** → the card sends 「选项 1：不满意，重做…」 → render `templates/panel-image.html` again (defaults pre-selected); after the user picks, return to Step 1 and regenerate.
 - **满意，做动画** → the card sends 「选项 2：满意，做动画…」 → in the **same reply** render `templates/panel-animation.html` (camera 推近 preselected; no character action preselected); after the user picks, follow the `方式=` route in Step 2.
@@ -187,7 +187,7 @@ Run only after the user picks **选项 2：满意，做动画**. In the **same r
 
 ### Step 3 — Deliver + post-delivery gate
 
-Call `present_files` with the finished video. Keep the reply short and upbeat. **In the SAME reply, render `templates/gate-video.html` via the interactive widget tool** (verbatim) — never end the flow at "done". The card offers six options and sends back 「选项 N：…」. Route strictly by the returned option; do not fall back to a plain text list.
+Call `present_files` with the finished video **FIRST**. Keep the reply short and upbeat. **THEN, in the SAME reply and as the LAST action, render `templates/gate-video.html` via the interactive widget tool** (verbatim) so the card appears BELOW the video — never render the card before the file, and never end the flow at "done". The card offers six options and sends back 「选项 N：…」. Route strictly by the returned option; do not fall back to a plain text list.
 
 1. **不满意，重新选效果** → in the same reply, render `templates/panel-animation.html` again. The user re-picks (or taps generate with defaults) and the animation is regenerated. **Credit rule:** if the previous clip was the 本地轻动效 route, redoing stays 0 video credits; if it was the AI 角色表演 route, redoing calls VideoGen again and costs ~50–100 credits — the card already states this, so a tap counts as consent. Never redo a paid AI clip on silence.
 2. **就这样，完成** → end the flow. No extra tool call.
@@ -202,7 +202,7 @@ Call `present_files` with the finished video. Keep the reply short and upbeat. *
 
 All four export modes are local FFmpeg — 0 video credits, usually seconds. If `export_video.py` fails (missing Pillow/FFmpeg or encoding error), report the error honestly; do NOT quietly call VideoGen to "make up for it". Do not claim an export succeeded unless the output file exists.
 
-**After any post-delivery option is handled, render `templates/gate-video.html` again** so the user can pick another action or finish — except 【就这样，完成】, which ends the flow.
+**After any post-delivery option is handled, deliver the resulting export file with `present_files` FIRST, then render `templates/gate-video.html` again as the LAST action** (card below the file) so the user can pick another action or finish — except 【就这样，完成】, which ends the flow.
 
 ## Defaults (user can override)
 
