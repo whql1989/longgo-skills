@@ -105,7 +105,7 @@ These are 2D transforms, not true 3D camera moves. 环绕, 俯冲 and 定格 are
 
 | Parameter | Rule |
 |---|---|
-| `first_frame` | REQUIRED — approved cartoon image, **≤5 MB**; compress locally to ≤1200 px JPEG if needed. Cannot be combined with `reference_*`. |
+| `first_frame` | REQUIRED — **ALWAYS** the locally compressed 1200 px JPEG of the approved image, never the raw PNG. Compress unconditionally before every call — a 4.25 MB PNG caused `Maximum call stack size exceeded`; its 1200 px / 140 KB JPEG version worked. Cannot be combined with `reference_*`. |
 | `prompt` | Up to 1 primary action + up to 2 expression actions + up to 2 scenes + up to 2 FX + mandatory static-camera line + child-safety guardrail. Do NOT describe the selected camera move. Refer to the frame as "image 1". |
 | `duration` | 5 s by default. |
 | `aspect_ratio` | OMIT with first frame. |
@@ -116,7 +116,7 @@ These are 2D transforms, not true 3D camera moves. 环绕, 俯冲 and 定格 are
 ## Parameter notes — local route
 
 - Input: approved cartoon image; output: 24 fps H.264 MP4, max 1280 px long side, aspect preserved, no audio.
-- 5 s default. No VideoGen call and no first-frame 5 MB limit.
+- 5 s default. No VideoGen call and no first-frame compression needed.
 - If Pillow/FFmpeg is missing, report the failure. Do not silently fall back to paid VideoGen.
 
 ## Cost reminder

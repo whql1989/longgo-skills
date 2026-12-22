@@ -5,7 +5,7 @@ display_name_en: MagicBrush
 description: "MagicBrush (by LongGo) — Turn any user-provided image — a child's drawing, a black-and-white sketch, a color illustration, a photo or a screenshot — into a colorful cartoon image first, then into a lively animation. This skill should be used when the user uploads/provides an image and asks to convert it to a cartoon/anime/illustration/chibi style, to colorize a black-and-white drawing, or to make an image move/animate/into a video. It orchestrates ImageGen (image-to-image cartoonization) and uses deterministic local camera motion for zero-video-credit clips; VideoGen is called only when a character action, scene motion or FX is selected. Anyone may use it — children and adults alike."
 description_zh: "神笔（龍行出品）——把用户提供的任意图片——小朋友自己画的画、黑白线稿、彩色插画、照片、截图都可以——先转成卡通图（黑白画自动上色，彩色图保留原色并美化），确认满意后再做成会动的动画。适用于『转卡通/动漫/插画/漫画/黏土/手绘风』『给黑白画上色』『把彩色照片/插画转成动漫并动起来』『让图片动起来/生成动画』等场景。技能编排 ImageGen（图生图卡通化+美化）；简单镜头由本地脚本确定性生成、0 视频积分，角色动作/场景/特效才调用 VideoGen。两阶段确认：先出卡通图，用户满意后再选择动画方式。不严格区分用户，小朋友和成人都能用。"
 description_en: "MagicBrush by LongGo — Convert any user-provided image (a child's drawing, black-and-white sketch, color illustration, photo or screenshot) into a colorful cartoon image, confirm it with the user, then animate it. Simple camera motion is rendered locally at zero video credits; VideoGen is used only for character/scene/FX performance. Two-stage gated pipeline: colorize black-and-white sources, preserve colors of color sources, and beautify every image. For kids and adults alike."
-version: 1.11.0
+version: 1.12.0
 author: wanghaoqinglong
 examples_zh: ["上传一张图片，转成卡通图，我确认满意后再做成动画", "上传孩子的画或照片，转成彩色卡通、动漫或绘本风", "上传宠物或风景照，做成 Q 版卡通并生成带特效的动画"]
 examples_en: ["Upload an image, turn it into a cartoon, then animate it after I confirm", "Upload a child's drawing or photo and turn it into a colorful cartoon, anime or storybook style", "Upload a pet or landscape photo, restyle it as chibi, then animate with special effects"]
@@ -86,7 +86,7 @@ Do NOT use for:
 6. **One image per ImageGen call; one video per VideoGen call.** Independent images = parallel calls.
 7. **Audio: omit `generate_audio` on AI VideoGen calls by default.** The default model produces native audio automatically and rejects explicit audio control. Only set it (with a supporting model) when the user explicitly asks for sound or silence. Local light-motion clips are silent.
 8. **Deliver with `present_files`** — the cartoon image at Stage 1, the video at Stage 2.
-9. **The Stage 1 first frame MUST be ≤5 MB before any VideoGen call.** ImageGen PNGs are often 6–10 MB, but VideoGen rejects any `first_frame` larger than 5 MB. Before calling VideoGen, check the size; if over 5 MB, compress locally (no credits) to a ≤1200 px-wide JPEG and use that file. The local light-motion path does not use VideoGen and is not subject to this limit.
+9. **ALWAYS compress the first frame before ANY VideoGen call — regardless of file size.** Do this unconditionally on the AI route: locally (no credits) re-encode the approved cartoon image to a ≤1200 px-wide JPEG (long side ≤1200, quality 3) and use THAT file as `first_frame`. Never pass the raw ImageGen PNG. Reason: VideoGen's tool layer throws `Maximum call stack size exceeded` on large PNGs well below the 5 MB limit (confirmed: a 4.25 MB PNG crashed repeatedly while its 1200 px / 140 KB JPEG version succeeded). The ≤5 MB rule is necessary but not sufficient — the real trigger is pixel data size, not byte size. The local light-motion path does not use VideoGen and skips this step.
 10. **EVERY PRESET CHOICE IS A TAPPABLE CARD — NEVER A NUMBERED TEXT LIST.** Use the card templates in `templates/` via the interactive widget tool: the first reply after receiving an image renders `templates/panel-image.html` (same message as the Stage 1 credit disclosure); the gate renders `templates/gate-options.html`; after option 2 the same reply renders `templates/panel-animation.html`. Follow the rendering priority in "Clickable cards" (widget → option-picker → minimal two-choice text fallback). **Printing the embedded chip library or a 1…50 numbered list into chat is a rule violation.** A 「选好了…」/「选项 1」/「选项 2」 message from the card is the user's answer — act on it directly. The ANIMATION card's limits are authoritative: one action, max 2 scenes, max 2 FX, one camera. Route by `方式=`: **本地轻动效** → local script only, never VideoGen; **AI 角色表演** → VideoGen once with only the selected action/scene/FX, then bake the camera locally. Map selected chips to English fragments before calling the tool.
 11. **NO PASSTHROUGH — Stage 1 MUST visibly restyle the image.** The output must be a new, polished digital illustration in the chosen style: re-rendered lines and colors, paper/photo texture removed, background + lighting + details added. Keeping the source's white paper background, marker strokes or exact original look is a failure — report it honestly and let the user tap 不满意，重做; do not auto-regenerate. **Use the target output ratio, default 16:9; recompose the scene without cutting off the subject or important content.**
 12. **SELF-CHECK STAGE 1 RESULT — NEVER AUTO-RETRY.** After ImageGen returns, inspect whether it is still just the original cleaned up (paper/photo background, marker strokes, unchanged medium) or whether the subject/important content is obviously cut off. A ratio difference from the source is not a failure. **Do NOT call ImageGen again automatically under any circumstance.** Deliver the returned image with an honest one-line note if it has a visible problem, then let the user tap **不满意，重做** to spend credits on a regeneration. No silent retry, no extra credit spend.
@@ -161,16 +161,16 @@ Run only after the user picks **选项 2：满意，做动画**. In the **same r
 
 #### 2A — AI character performance (VideoGen once, then local camera bake)
 
-1. **Ensure the first frame is ≤5 MB.** Check the approved cartoon image's file size. If it exceeds 5 MB, compress locally — no credits:
+1. **ALWAYS compress the first frame — unconditionally, no matter the file size.** Locally (no credits) re-encode the approved cartoon image to a ≤1200 px-wide JPEG:
    ```bash
    FFMPEG=$(python -c "import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())")
    "$FFMPEG" -y -i "<cartoon_image_path>" -vf "scale=1200:-1" -q:v 3 "<cartoon_image_compressed>.jpg"
    ```
-   Use the compressed `.jpg` as `first_frame`. Never send an oversized frame — VideoGen rejects it.
+   Use the compressed `.jpg` as `first_frame`. **Never pass the raw ImageGen PNG**, even if it is under 5 MB — a 4.25 MB PNG was confirmed to crash VideoGen with `Maximum call stack size exceeded`, while its 1200 px / 140 KB JPEG version generated successfully. Do not skip this step based on file size.
 2. Load schema: `ToolSearch({ tool_names: ["VideoGen"] })`.
 3. Invoke via `DeferExecuteTool` **once**:
    - `prompt`: built ONLY from the selected primary action (0 or 1), the up-to-2 expression/part actions, the up-to-2 scenes and the up-to-2 FX (English fragments from the embedded chip library) + any custom non-camera description + the animation prompt template + child-safety guardrail. Keep the hierarchy explicit: one dominant whole-body action, expression/part actions as clearly secondary accents. **Do NOT put the selected camera move or any unselected default in the VideoGen prompt. DO include the mandatory `Static locked-off camera — no camera movement, no zoom, no pan, no rotation` line from the template** — without it the video model often adds its own push-in, which cancels the locally baked pull-out and makes the chosen camera look ineffective. Camera is baked locally in step 5.
-   - `first_frame`: the approved cartoon image, compressed to ≤5 MB if needed.
+   - `first_frame`: the ALWAYS-compressed 1200 px JPEG from step 1 (never the raw PNG).
    - `duration`: `5` by default.
    - `aspect_ratio`: OMIT — inherits frame ratio.
    - `generate_audio`: **OMIT by default** (default model produces native audio and rejects explicit audio control).
@@ -205,7 +205,7 @@ Call `present_files` with the video. Keep the reply short and upbeat.
 | Video duration | 5 s | gives a duration |
 | Video ratio | inherit from the approved frame (normally 16:9) | asks for 9:16 / 16:9 |
 | Audio | local clips silent; AI calls **omit `generate_audio`** — model produces native audio | explicitly asks for 声音/配乐 or 安静 |
-| First frame size | **AI route only: auto-compress to ≤5 MB** (JPEG ≤1200 px) if over limit | never skipped before VideoGen |
+| First frame size | **AI route only: ALWAYS compress to ≤1200 px-wide JPEG** before every VideoGen call, regardless of file size | never skipped before VideoGen; never skip based on file size |
 | Prompt chips | **ON — show panel before every generation**; Image defaults pre-selected, Animation camera only | never skipped |
 | Model | first compatible | names a model |
 
@@ -214,7 +214,8 @@ Call `present_files` with the video. Keep the reply short and upbeat.
 - **Tool not found / schema load fails**: re-run `ToolSearch` with the exact tool name; do not guess parameters.
 - **Unsupported value rejected**: adjust and retry; never drop the user's reference image.
 - **`generate_audio` rejected**: drop the parameter and retry (the video still gets native audio).
-- **First frame over 5 MB rejected**: compress to a ≤1200 px-wide JPEG and retry with the compressed path.
+- **`Maximum call stack size exceeded` from VideoGen**: the raw/large PNG is the cause. Compress the frame to a 1200 px JPEG (step 1) and retry with the compressed path — this exact error was confirmed fixed that way. If it persists after compression, report honestly and do not auto-retry further.
+- **First frame over 5 MB rejected**: you skipped compression — compress to a 1200 px JPEG and retry with the compressed path.
 - **Local motion script fails (missing Pillow/FFmpeg or encoding error)**: report the error honestly. Do NOT silently switch to VideoGen — ask before spending credits.
 - **VideoGen generation fails**: report the error honestly, do not fabricate a path, and do not auto-retry a paid call without confirmation.
 - **Stage 1 output looks identical to the source or obviously cuts off the subject**: follow hard rule 12 — do NOT auto-retry. Deliver it with a brief honest note and let the user tap **不满意，重做**.
