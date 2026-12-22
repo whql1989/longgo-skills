@@ -1,6 +1,7 @@
 <h2 class="sr-only">动画做好了：不满意重做、满意完成、转 GIF、压缩视频、竖版 9:16、截封面</h2>
 <div class="gv-wrap">
   <div class="gv-title">动画做好了，还想做点什么？点一下就行</div>
+  <video class="gv-media" src="__MEDIA_SRC__" controls playsinline preload="metadata" onerror="this.style.display='none'"></video>
   <div class="gv-row">
     <button type="button" class="gv-btn gv-ghost" onclick="gvPick(this)">不满意，重新选效果 ↗</button>
   </div>
@@ -20,6 +21,7 @@
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .gv-wrap { font-family: var(--font-sans, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif); color: var(--foreground, #1f2328); background: var(--card, #ffffff); border: 0.5px solid var(--border, #d0d7de); border-radius: 14px; padding: 16px 18px; }
 .gv-title { font-size: 14px; font-weight: 500; margin-bottom: 12px; }
+.gv-media { display: block; width: 100%; max-height: 360px; border-radius: 10px; margin-bottom: 12px; background: #000; }
 .gv-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 .gv-sep { font-size: 12px; color: var(--muted-foreground, #656d76); margin-top: 14px; }
 .gv-btn { flex: 1 1 130px; min-height: 44px; padding: 10px 14px; border-radius: 12px; font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1.4; cursor: pointer; }
