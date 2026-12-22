@@ -36,7 +36,7 @@ Children who cannot type use tappable cards and must not be forced to type. User
 
 Each template's buttons call `sendPrompt(...)`, which sends the user's pick back to you as a normal user message. When you receive a message that starts with 「选好了…」/「选项 1」/「选项 2」, that IS the user's answer — act on it directly, never ask them to confirm again.
 
-**The two chip cards keep their selection state in JS as the SINGLE SOURCE OF TRUTH, show a live 「已选：…」 summary, and send ONLY the chips actually selected.** Every tap updates the state, then repaints that group's chips from the state using the button's `parentElement` — no global `document` or `getRootNode()` queries, which cannot see the widget's sandboxed DOM. The ANIMATION card enforces hard limits in JS: **one primary whole-body action (or none), at most 2 expression/part actions that may stack on it, at most 2 scenes, at most 2 FX, one camera**. Over-limit picks and conflicting pairs (a built-in conflict table: 睡觉 blocks every expression action, 吃东西 blocks 唱歌/大笑/做鬼脸, 打滚 and 翻跟头 block 挥手/打招呼/拍手, 挥手/打招呼/拍手 are mutually exclusive, 唱歌 vs 大笑, 下雪 vs 下雨 vs 太阳微笑 vs 月亮升起, 烟雾 vs 烟雾缭绕) are blocked with an inline notice; single-select groups replace the previous choice. The submitted 「选好了…」 text includes the resolved route (`方式=本地轻动效…` or `方式=AI 角色表演…`) and ends with "只使用上面列出的…不要添加未列出的默认…": **honor it literally.** Never add back default chips that are absent from the message, never reinterpret them ("convert 挥手 into window blinking"), and never silently substitute your own recommended set.
+**The two chip cards keep their selection state in JS as the SINGLE SOURCE OF TRUTH, show a live 「已选：…」 summary, and send ONLY the chips actually selected.** Every tap updates the state, then repaints that group's chips from the state using the button's `parentElement` — no global `document` or `getRootNode()` queries, which cannot see the widget's sandboxed DOM. The ANIMATION card enforces hard limits in JS: **one primary whole-body action (or none), at most 2 expression/part actions that may stack on it, at most 2 scenes, at most 2 FX, one camera**. Over-limit picks and conflicting pairs (a built-in conflict table: 睡觉 blocks every expression action, 吃东西 blocks 唱歌/大笑/做鬼脸, 打滚 and 翻跟头 block 挥手/打招呼/拍手, 挥手/打招呼/拍手 are mutually exclusive, 唱歌 vs 大笑, 下雪 ✗ 下雨；太阳微笑 ✗ 下雨、下雪、月亮升起, 烟雾 vs 烟雾缭绕) are blocked with an inline notice; single-select groups replace the previous choice. The submitted 「选好了…」 text includes the resolved route (`方式=本地轻动效…` or `方式=AI 角色表演…`) and ends with "只使用上面列出的…不要添加未列出的默认…": **honor it literally.** Never add back default chips that are absent from the message, never reinterpret them ("convert 挥手 into window blinking"), and never silently substitute your own recommended set.
 
 **Rendering priority — follow in order, stop at the first one that exists in your toolset:**
 
@@ -330,7 +330,7 @@ Show after the user picks 【2 满意，做动画】. **No action, scene or FX i
 - 睡觉 = the character falls asleep peacefully
 - 起床 = the character wakes up and stretches
 
-**表情 / 局部动作（多选，最多 2 个，可叠加在主要动作上；AI 路线）**
+**表情动作（含局部动作，多选，最多 2 个，可叠加在主要动作上；AI 路线）**
 - 挥手 = the character waves hello
 - 打招呼 = the character greets with a big smile
 - 拍手 = the character claps hands happily
@@ -380,7 +380,7 @@ Show after the user picks 【2 满意，做动画】. **No action, scene or FX i
 > 环绕、俯冲、定格已从卡片移除：它们不能由本地 2D 脚本保证，也不再让模型假装修正。
 
 **冲突表（卡片内置，后选的冲突词会被直接拦下并提示；此处并列仅供写提示词时判断主次）**
-- 睡觉 ✗ 全部表情/局部动作（挥手、打招呼、拍手、眨眼、点头、大笑、唱歌、做鬼脸、挥动翅膀、摇尾巴）
+- 睡觉 ✗ 全部表情动作（挥手、打招呼、拍手、眨眼、点头、大笑、唱歌、做鬼脸、挥动翅膀、摇尾巴）
 - 吃东西 ✗ 唱歌、大笑、做鬼脸
 - 打滚 ✗ 挥手、打招呼、拍手；翻跟头 ✗ 挥手、打招呼、拍手
 - 挥手 ✗ 打招呼 ✗ 拍手（手部动作互斥）
@@ -422,9 +422,9 @@ ANIMATION 面板（点【满意，做动画】后）：
 ```
 想让它怎么动？
 1 本地轻动效：镜头推近，0 视频积分，几秒完成
-2 AI 角色表演：主要动作 1 个（可不选）＋表情/局部动作最多 2 个＋场景/特效各最多 2 个＋1 个镜头，约 50–100 积分 / 5 秒
+2 AI 角色表演：主要动作 1 个（可不选）＋表情动作最多 2 个＋场景/特效各最多 2 个＋1 个镜头，约 50–100 积分 / 5 秒
 回复 1 或 2 就行，不用打字。
 ```
-用户回复 2 时，才给紧凑分组词表（主要动作单选 / 表情局部动作最多 2 / 场景最多 2 / 特效最多 2 / 镜头单选，不标默认动作；镜头为推近、拉远、平移、旋转、轻晃、不运镜；互斥组合直接拦下）。
+用户回复 2 时，才给紧凑分组词表（主要动作单选 / 表情动作最多 2 / 场景最多 2 / 特效最多 2 / 镜头单选，不标默认动作；镜头为推近、拉远、平移、旋转、轻晃、不运镜；互斥组合直接拦下）。
 
 > 正常路径不是这段文字 — 正常路径永远是用 `templates/` 里的卡片模板渲染可点击卡片。这段只在完全没有交互能力时兜底，且同样不许出现 1…50 的编号长列表。

@@ -48,7 +48,7 @@ Append the mandatory child-safety guardrail from `references/child-safety.md` to
 | 睡觉 | the character falls asleep peacefully |
 | 起床 | the character wakes up and stretches |
 
-### 表情 / 局部动作 — expression accents (max 2, secondary)
+### 表情动作（含局部动作）— expression accents (max 2, secondary)
 
 | Action | Motion phrase (English) |
 |---|---|

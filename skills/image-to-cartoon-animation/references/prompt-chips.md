@@ -98,7 +98,7 @@ Render before every Stage 2 animation call (local light motion, AI performance, 
 
 - **Primary action (whole-body): single-select, 0 or 1, no default.** Leaving it empty with no expression/scene/FX keeps the local camera-only route.
 - **Expression / part action: multi-select, max 2, no default.** Stacks on top of the primary action: 挥手、打招呼、拍手、眨眼、点头、大笑、唱歌、做鬼脸、挥动翅膀、摇尾巴.
-- **Conflict table (enforced in the card):** 睡觉 blocks every expression/part action; 吃东西 blocks 唱歌/大笑/做鬼脸; 打滚 and 翻跟头 block 挥手/打招呼/拍手; 挥手/打招呼/拍手 are mutually exclusive; 唱歌 vs 大笑; 下雪 vs 下雨 vs 太阳微笑 vs 月亮升起; 烟雾 vs 烟雾缭绕. The later conflicting pick is rejected with an inline notice.
+- **Conflict table (enforced in the card):** 睡觉 blocks every expression/part action; 吃东西 blocks 唱歌/大笑/做鬼脸; 打滚 and 翻跟头 block 挥手/打招呼/拍手; 挥手/打招呼/拍手 are mutually exclusive; 唱歌 vs 大笑; 下雪 ✗ 下雨; 太阳微笑 ✗ 下雨/下雪/月亮升起; 烟雾 vs 烟雾缭绕. The later conflicting pick is rejected with an inline notice.
 - **Scene: multi-select, max 2, no default.**
 - **FX: multi-select, max 2, no default.**
 - **Camera: single-select, 1 required; default `推近`.** Options: 推近 `push_in`, 拉远 `pull_out`, 平移 `pan_left`, 旋转 `rotate`, 轻晃 `shake`, 不运镜 `none`.
